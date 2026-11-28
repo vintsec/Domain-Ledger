@@ -1,0 +1,6 @@
+{
+  "name": "DomainLedger",
+  "description": "Domain availability search, multi-registrar pricing comparison, and historical registration and renewal cost tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
