@@ -5,6 +5,11 @@ import { DomainSearchPanel } from './components/DomainSearchPanel';
 import { TldDirectoryTable } from './components/TldDirectoryTable';
 import { HistoricalCostChart } from './components/HistoricalCostChart';
 import { WatchlistPanel } from './components/WatchlistPanel';
+import {
+  DomainIntelligenceSuite,
+  type IntelligenceTabId,
+} from './components/domain-intelligence/DomainIntelligenceSuite';
+import type { DiscoveredDomainData } from './services/domainApi';
 import { REGISTRARS, TLD_DATA, TLD_MAP, getCheapestFromQuotes, getCheapestQuote, mergeLiveQuotes } from './data/domainData';
 import {
   AiLivePricesResponse,
@@ -54,6 +59,46 @@ export default function App() {
   const [aiPricesError, setAiPricesError] = useState<string | null>(null);
   const [autoAiOnSearch, setAutoAiOnSearch] = useState(false);
   const [aiTaskType, setAiTaskType] = useState<AiTaskType>('fast_summary');
+
+  const parseHashRoute = useCallback((): {
+    page: 'ledger' | 'intelligence';
+    tab: IntelligenceTabId;
+  } => {
+    const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+    if (hash.startsWith('intelligence')) {
+      const sub = hash.split('/')[1] as IntelligenceTabId | undefined;
+      const validTabs: IntelligenceTabId[] = [
+        'instant-search',
+        'ai-name-studio',
+        'bulk-scanner',
+        'aftermarket',
+      ];
+      return {
+        page: 'intelligence',
+        tab: sub && validTabs.includes(sub) ? sub : 'instant-search',
+      };
+    }
+    return { page: 'ledger', tab: 'instant-search' };
+  }, []);
+
+  const [activePage, setActivePage] = useState<'ledger' | 'intelligence'>(
+    () => parseHashRoute().page
+  );
+  const [intelligenceTab, setIntelligenceTab] = useState<IntelligenceTabId>(
+    () => parseHashRoute().tab
+  );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseHashRoute();
+      setActivePage(next.page);
+      if (next.page === 'intelligence') {
+        setIntelligenceTab(next.tab);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [parseHashRoute]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -186,10 +231,35 @@ export default function App() {
   }, []);
 
   const scrollToSection = (sectionId: string) => {
+    if (activePage !== 'ledger') {
+      setActivePage('ledger');
+      if (window.location.hash.startsWith('#/intelligence')) {
+        window.history.pushState(null, '', `#${sectionId}`);
+      }
+      setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 60);
+      return;
+    }
     const el = document.getElementById(sectionId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  };
+
+  const openIntelligencePage = (tab: IntelligenceTabId = 'instant-search') => {
+    setIntelligenceTab(tab);
+    setActivePage('intelligence');
+    const nextHash = `#/intelligence/${tab}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleTrackFromSearch = (item: DomainAvailabilityItem, targetPrice: number) => {
@@ -219,6 +289,47 @@ export default function App() {
       return [newEntry, ...prev];
     });
   };
+
+  const handleAddDiscoveredToLedger = useCallback(
+    (domainData: DiscoveredDomainData) => {
+      setWatchlist((prev) => {
+        const exists = prev.some((w) => w.domain === domainData.domain);
+        if (exists) {
+          return prev.filter((w) => w.domain !== domainData.domain);
+        }
+        const tldRec = TLD_MAP[domainData.tld];
+        const liveQuotes = livePricesByTld[domainData.tld]?.quotes;
+        const merged = tldRec ? mergeLiveQuotes(tldRec.quotes, liveQuotes) : [];
+        const bestReg =
+          merged.length > 0
+            ? getCheapestFromQuotes(merged, 'reg').regPrice
+            : domainData.estimatedRegPrice;
+        const bestRenew =
+          merged.length > 0
+            ? getCheapestFromQuotes(merged, 'renew').renewPrice
+            : domainData.estimatedRenewPrice;
+        const mappedStatus: WatchlistItem['lastStatus'] =
+          domainData.status === 'taken' ? 'registered' : 'available';
+
+        const newEntry: WatchlistItem = {
+          id: `${domainData.domain}-${Date.now()}`,
+          domain: domainData.domain,
+          tld: domainData.tld,
+          targetMaxRegPrice: bestReg,
+          targetMaxRenewPrice: bestRenew,
+          notifyOnDrop: mappedStatus === 'registered',
+          notifyOnPriceDrop: true,
+          lastStatus: mappedStatus,
+          lastCheckedAt: new Date().toISOString(),
+          lastRegistrar: domainData.registrar,
+          lastExpiresAt: domainData.expiresAt,
+          addedAt: new Date().toISOString(),
+        };
+        return [newEntry, ...prev];
+      });
+    },
+    [livePricesByTld]
+  );
 
   const handleAddManualWatchlist = async (domain: string, targetPrice: number) => {
     const normalized = domain.trim().toLowerCase();
@@ -298,7 +409,10 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       <TopBar
         watchlistCount={watchlist.length}
+        activePage={activePage}
+        activeIntelligenceTab={intelligenceTab}
         onJumpToSection={scrollToSection}
+        onOpenIntelligence={openIntelligencePage}
         onOpenTrackAction={() => {
           scrollToSection('watchlist');
           setTimeout(() => {
@@ -320,29 +434,62 @@ export default function App() {
             <span>2018–2026 Renewal History</span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setDarkMode((prev) => !prev)}
-            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            {darkMode ? (
-              <>
-                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Light</span>
-              </>
-            ) : (
-              <>
-                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Dark</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                activePage === 'intelligence'
+                  ? scrollToSection('search')
+                  : openIntelligencePage(intelligenceTab)
+              }
+              className="md:hidden inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-blue-600 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-blue-400 dark:hover:bg-slate-800"
+            >
+              {activePage === 'intelligence' ? 'Ledger Home' : 'Domain Intelligence'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDarkMode((prev) => !prev)}
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              {darkMode ? (
+                <>
+                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Dark</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Content Container */}
-      <main className="mx-auto max-w-[1200px] space-y-12 px-4 py-8 sm:px-6">
+      {/* Main Content Container (Dedicated Page Switch: Ledger vs Domain Intelligence) */}
+      {activePage === 'intelligence' ? (
+        <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
+          <DomainIntelligenceSuite
+            activeTab={intelligenceTab}
+            onTabChange={(nextTab) => {
+              setIntelligenceTab(nextTab);
+              const nextHash = `#/intelligence/${nextTab}`;
+              if (window.location.hash !== nextHash) {
+                window.history.replaceState(null, '', nextHash);
+              }
+            }}
+            onBackToLedger={() => scrollToSection('search')}
+            onOpenWatchlist={() => scrollToSection('watchlist')}
+            watchlistCount={watchlist.length}
+            onAddToLedger={handleAddDiscoveredToLedger}
+            isDomainInLedger={(domain) => watchlist.some((w) => w.domain === domain)}
+          />
+        </main>
+      ) : (
+        <main className="mx-auto max-w-[1200px] space-y-12 px-4 py-8 sm:px-6">
         <DomainSearchPanel
           queryInput={queryInput}
           onQueryInputChange={setQueryInput}
@@ -428,7 +575,8 @@ export default function App() {
             scrollToSection('search');
           }}
         />
-      </main>
+        </main>
+      )}
 
       <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:text-slate-400">
