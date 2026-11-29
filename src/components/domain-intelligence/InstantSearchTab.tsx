@@ -29,6 +29,8 @@ interface InstantSearchTabProps {
   isDomainInLedger: (domain: string) => boolean;
   onInspectDomain: (result: DomainAvailabilityResult) => void;
   initialQuery?: string;
+  openTldCustomizerSignal?: number;
+  defaultShowTldCustomizer?: boolean;
 }
 
 const QUICK_IDEAS = ['northstar', 'payledger', 'verve', 'cloudkit'];
@@ -39,10 +41,12 @@ export const InstantSearchTab: React.FC<InstantSearchTabProps> = ({
   isDomainInLedger,
   onInspectDomain,
   initialQuery = 'northstar',
+  openTldCustomizerSignal = 0,
+  defaultShowTldCustomizer = false,
 }) => {
   const [rawQuery, setRawQuery] = useState(initialQuery);
   const [selectedTlds, setSelectedTlds] = useState<string[]>([...DEFAULT_MATRIX_TLDS]);
-  const [showTldCustomizer, setShowTldCustomizer] = useState(false);
+  const [showTldCustomizer, setShowTldCustomizer] = useState(defaultShowTldCustomizer);
   const [customTldInput, setCustomTldInput] = useState('');
   const [customTldError, setCustomTldError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | DiscoveryDomainStatus>('all');
@@ -56,6 +60,12 @@ export const InstantSearchTab: React.FC<InstantSearchTabProps> = ({
 
   const abortRef = useRef<AbortController | null>(null);
   const parsedQuery = useMemo(() => normalizeDomainQuery(rawQuery), [rawQuery]);
+
+  useEffect(() => {
+    if (openTldCustomizerSignal > 0) {
+      setShowTldCustomizer(true);
+    }
+  }, [openTldCustomizerSignal]);
 
   useEffect(() => {
     if (!parsedQuery.label) {

@@ -1,14 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Activity, Clock, Layers, Moon, Sparkles, Sun, Tag } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { DomainSearchPanel } from './components/DomainSearchPanel';
 import { TldDirectoryTable } from './components/TldDirectoryTable';
 import { HistoricalCostChart } from './components/HistoricalCostChart';
 import { WatchlistPanel } from './components/WatchlistPanel';
+import { InstantSearchTab } from './components/domain-intelligence/InstantSearchTab';
+import { DomainResearchDrawer } from './components/domain-intelligence/DomainResearchDrawer';
+import { DomainResearchPage } from './components/domain-intelligence/DomainResearchPage';
 import {
-  DomainIntelligenceSuite,
-  type IntelligenceTabId,
-} from './components/domain-intelligence/DomainIntelligenceSuite';
+  ProductPageLayout,
+  StandalonePlaceholderCard,
+} from './components/domain-intelligence/ProductPageLayout';
+import {
+  VALID_PRODUCT_PATHS,
+  type AppRoutePath,
+  type ProductRoutePath,
+} from './components/domain-intelligence/ProductsMegaMenu';
 import type { DiscoveredDomainData } from './services/domainApi';
 import { REGISTRARS, TLD_DATA, TLD_MAP, getCheapestFromQuotes, getCheapestQuote, mergeLiveQuotes } from './data/domainData';
 import {
@@ -60,45 +68,27 @@ export default function App() {
   const [autoAiOnSearch, setAutoAiOnSearch] = useState(false);
   const [aiTaskType, setAiTaskType] = useState<AiTaskType>('fast_summary');
 
-  const parseHashRoute = useCallback((): {
-    page: 'ledger' | 'intelligence';
-    tab: IntelligenceTabId;
-  } => {
-    const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-    if (hash.startsWith('intelligence')) {
-      const sub = hash.split('/')[1] as IntelligenceTabId | undefined;
-      const validTabs: IntelligenceTabId[] = [
-        'instant-search',
-        'ai-name-studio',
-        'bulk-scanner',
-        'aftermarket',
-      ];
-      return {
-        page: 'intelligence',
-        tab: sub && validTabs.includes(sub) ? sub : 'instant-search',
-      };
+  const parsePathnameRoute = useCallback((): AppRoutePath => {
+    const rawPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (VALID_PRODUCT_PATHS.has(rawPath)) {
+      return rawPath as ProductRoutePath;
     }
-    return { page: 'ledger', tab: 'instant-search' };
+    return '/';
   }, []);
 
-  const [activePage, setActivePage] = useState<'ledger' | 'intelligence'>(
-    () => parseHashRoute().page
-  );
-  const [intelligenceTab, setIntelligenceTab] = useState<IntelligenceTabId>(
-    () => parseHashRoute().tab
-  );
+  const [currentPath, setCurrentPath] = useState<AppRoutePath>(parsePathnameRoute);
+  const [standaloneSearchQuery, setStandaloneSearchQuery] = useState('northstar');
+  const [researchDrawerOpen, setResearchDrawerOpen] = useState(false);
+  const [researchDrawerDomain, setResearchDrawerDomain] = useState('');
 
   useEffect(() => {
-    const onHashChange = () => {
-      const next = parseHashRoute();
-      setActivePage(next.page);
-      if (next.page === 'intelligence') {
-        setIntelligenceTab(next.tab);
-      }
+    const onPopState = () => {
+      setCurrentPath(parsePathnameRoute());
+      window.scrollTo({ top: 0, behavior: 'auto' });
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, [parseHashRoute]);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [parsePathnameRoute]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -230,18 +220,21 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const navigateTo = useCallback((path: AppRoutePath) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, '', path);
+    }
+    setCurrentPath(path);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
   const scrollToSection = (sectionId: string) => {
-    if (activePage !== 'ledger') {
-      setActivePage('ledger');
-      if (window.location.hash.startsWith('#/intelligence')) {
-        window.history.pushState(null, '', `#${sectionId}`);
-      }
+    if (currentPath !== '/') {
+      navigateTo('/');
       setTimeout(() => {
         const el = document.getElementById(sectionId);
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       }, 60);
       return;
@@ -250,16 +243,6 @@ export default function App() {
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  };
-
-  const openIntelligencePage = (tab: IntelligenceTabId = 'instant-search') => {
-    setIntelligenceTab(tab);
-    setActivePage('intelligence');
-    const nextHash = `#/intelligence/${tab}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleTrackFromSearch = (item: DomainAvailabilityItem, targetPrice: number) => {
@@ -408,16 +391,14 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       <TopBar
+        currentPath={currentPath}
         watchlistCount={watchlist.length}
-        activePage={activePage}
-        activeIntelligenceTab={intelligenceTab}
-        onJumpToSection={scrollToSection}
-        onOpenIntelligence={openIntelligencePage}
+        onNavigate={navigateTo}
         onOpenTrackAction={() => {
-          scrollToSection('watchlist');
+          navigateTo('/watchlist');
           setTimeout(() => {
             document.getElementById('watchlist-domain-input')?.focus();
-          }, 350);
+          }, 120);
         }}
       />
 
@@ -434,59 +415,261 @@ export default function App() {
             <span>2018–2026 Renewal History</span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                activePage === 'intelligence'
-                  ? scrollToSection('search')
-                  : openIntelligencePage(intelligenceTab)
-              }
-              className="md:hidden inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-blue-600 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-blue-400 dark:hover:bg-slate-800"
-            >
-              {activePage === 'intelligence' ? 'Ledger Home' : 'Domain Intelligence'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDarkMode((prev) => !prev)}
-              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              {darkMode ? (
-                <>
-                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Light</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Dark</span>
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setDarkMode((prev) => !prev)}
+            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            {darkMode ? (
+              <>
+                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Dark</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Main Content Container (Dedicated Page Switch: Ledger vs Domain Intelligence) */}
-      {activePage === 'intelligence' ? (
+      {/* Dedicated Standalone Product Pages vs Preserved Home Page (/) */}
+      {currentPath !== '/' ? (
         <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
-          <DomainIntelligenceSuite
-            activeTab={intelligenceTab}
-            onTabChange={(nextTab) => {
-              setIntelligenceTab(nextTab);
-              const nextHash = `#/intelligence/${nextTab}`;
-              if (window.location.hash !== nextHash) {
-                window.history.replaceState(null, '', nextHash);
-              }
-            }}
-            onBackToLedger={() => scrollToSection('search')}
-            onOpenWatchlist={() => scrollToSection('watchlist')}
-            watchlistCount={watchlist.length}
-            onAddToLedger={handleAddDiscoveredToLedger}
-            isDomainInLedger={(domain) => watchlist.some((w) => w.domain === domain)}
-          />
+          {currentPath === '/search' && (
+            <ProductPageLayout
+              title="Domain Search"
+              subtitle="Type any brand or keyword to check live RDAP/WHOIS availability across TLDs, compare registrar rates, and add winners to your ledger."
+              categoryLabel="DomainLedger · Live Availability"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+                <InstantSearchTab
+                  key={`search-${standaloneSearchQuery}`}
+                  initialQuery={standaloneSearchQuery}
+                  onAddToLedger={handleAddDiscoveredToLedger}
+                  isDomainInLedger={(domain) => watchlist.some((w) => w.domain === domain)}
+                  onInspectDomain={(item) => {
+                    setResearchDrawerDomain(item.domain);
+                    setResearchDrawerOpen(true);
+                  }}
+                />
+              </div>
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/domain-extensions' && (
+            <ProductPageLayout
+              title="Domain Extensions"
+              subtitle="Customize and compare .com, .ai, .io, .app, .dev, and niche extensions side by side with instant availability and renewal estimates."
+              categoryLabel="DomainLedger · Multi-TLD Matrix"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+                <InstantSearchTab
+                  initialQuery={standaloneSearchQuery}
+                  defaultShowTldCustomizer
+                  onAddToLedger={handleAddDiscoveredToLedger}
+                  isDomainInLedger={(domain) => watchlist.some((w) => w.domain === domain)}
+                  onInspectDomain={(item) => {
+                    setResearchDrawerDomain(item.domain);
+                    setResearchDrawerOpen(true);
+                  }}
+                />
+              </div>
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/tld-directory' && (
+            <ProductPageLayout
+              title="TLD Directory"
+              subtitle="Browse 42+ domain extensions and compare first-year registration, renewal, and transfer pricing across top registrars."
+              categoryLabel="DomainLedger · Pricing Directory"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <TldDirectoryTable
+                selectedHistoryTld={selectedHistoryTld}
+                livePricesByTld={livePricesByTld}
+                onSelectTldForHistory={(tld) => {
+                  setSelectedHistoryTld(tld);
+                  navigateTo('/price-history');
+                }}
+                onSearchWithTld={(tld) => {
+                  const label = searchResult?.label || 'brandname';
+                  setStandaloneSearchQuery(`${label}${tld}`);
+                  navigateTo('/search');
+                }}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/price-history' && (
+            <ProductPageLayout
+              title="Price History"
+              subtitle="Track 2018–2026 wholesale, registration, and renewal cost trends across major domain registries."
+              categoryLabel="DomainLedger · Historical Analytics"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <HistoricalCostChart
+                selectedTld={selectedHistoryTld}
+                onSelectTld={(tld) => setSelectedHistoryTld(tld)}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/watchlist' && (
+            <ProductPageLayout
+              title="Watchlist & Ledger"
+              subtitle="Monitor saved domains, re-check live RDAP availability, and track renewal price targets across your portfolio."
+              categoryLabel="DomainLedger · Portfolio Tracker"
+              watchlistCount={watchlist.length}
+              hideWatchlistShortcut
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <WatchlistPanel
+                items={watchlist}
+                livePricesByTld={livePricesByTld}
+                onAddManual={handleAddManualWatchlist}
+                onRemove={(id) =>
+                  setWatchlist((prev) => prev.filter((item) => item.id !== id))
+                }
+                onUpdateTarget={(id, targetPrice) =>
+                  setWatchlist((prev) =>
+                    prev.map((item) =>
+                      item.id === id
+                        ? { ...item, targetMaxRenewPrice: targetPrice }
+                        : item
+                    )
+                  )
+                }
+                onRefreshAll={handleRefreshWatchlist}
+                refreshing={refreshingWatchlist}
+                onSelectForSearch={(domain) => {
+                  setQueryInput(domain);
+                  runDomainSearch(domain);
+                  navigateTo('/');
+                }}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/domain-research' && (
+            <ProductPageLayout
+              title="Domain Research"
+              subtitle="Inspect live RDAP and WHOIS records, registration age, nameservers, and external brand safety archives."
+              categoryLabel="DomainLedger · Due Diligence"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <DomainResearchPage
+                onAddToLedger={handleAddDiscoveredToLedger}
+                isDomainInLedger={(domain) => watchlist.some((w) => w.domain === domain)}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/ai-name-studio' && (
+            <ProductPageLayout
+              title="AI Name Studio"
+              subtitle="Turn any product brief or keyword into brandable domain candidates with batch availability checks."
+              categoryLabel="DomainLedger · Brand Discovery"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <StandalonePlaceholderCard
+                icon={<Sparkles className="h-5 w-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />}
+                title="AI Name Studio"
+                description="Generate brandable domain ideas, cluster phonetic variants, check live availability in batch, and save winning candidates directly into your DomainLedger watchlist."
+                onNavigateProduct={navigateTo}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/bulk-scanner' && (
+            <ProductPageLayout
+              title="Bulk Scanner"
+              subtitle="Paste a list or upload a CSV to check availability, 5-year renewal TCO, and registrar pricing in bulk."
+              categoryLabel="DomainLedger · Batch Processing"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <StandalonePlaceholderCard
+                icon={<Layers className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
+                title="Bulk Domain Scanner"
+                description="Scan up to 100 domains at once via RDAP/WHOIS, compare multi-year renewal costs across registrars, export clean CSVs, and batch-add domains to your ledger."
+                onNavigateProduct={navigateTo}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/premium-domains' && (
+            <ProductPageLayout
+              title="Premium Domains"
+              subtitle="Browse buy-now aftermarket inventory, brokerage listings, and valuation multiples across top marketplaces."
+              categoryLabel="DomainLedger · Aftermarket"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <StandalonePlaceholderCard
+                icon={<Tag className="h-5 w-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />}
+                title="Premium & Aftermarket Inventory"
+                description="Track verified aftermarket buy-now listings from Afternic and Sedo alongside standard renewal cost projections and 1-click watchlist tracking."
+                onNavigateProduct={navigateTo}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/expired-domains' && (
+            <ProductPageLayout
+              title="Expired Domains"
+              subtitle="Monitor pending-delete drop lists, backorder windows, and auction closing schedules."
+              categoryLabel="DomainLedger · Expiring Radar"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <StandalonePlaceholderCard
+                icon={<Clock className="h-5 w-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />}
+                title="Expiring Domains Radar"
+                description="Catch high-value domains as they enter redemption and pending-delete phases, filter by domain age and TLD, and set drop alerts directly in your ledger."
+                onNavigateProduct={navigateTo}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/market-demand' && (
+            <ProductPageLayout
+              title="Market Demand (DotDB)"
+              subtitle="Check exact-match keyword saturation across registered TLDs and active live websites before buying."
+              categoryLabel="DomainLedger · Demand Intelligence"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <StandalonePlaceholderCard
+                icon={<Activity className="h-5 w-5 text-slate-600 dark:text-slate-300" aria-hidden="true" />}
+                title="Market Demand & TLD Saturation"
+                description="Measure how many extensions have registered a keyword, inspect active site adoption ratios, and gauge brand demand across TLDs before committing to a purchase."
+                onNavigateProduct={navigateTo}
+              />
+            </ProductPageLayout>
+          )}
         </main>
       ) : (
         <main className="mx-auto max-w-[1200px] space-y-12 px-4 py-8 sm:px-6">
@@ -577,6 +760,14 @@ export default function App() {
         />
         </main>
       )}
+
+      <DomainResearchDrawer
+        open={researchDrawerOpen}
+        initialDomain={researchDrawerDomain}
+        onClose={() => setResearchDrawerOpen(false)}
+        onAddToLedger={handleAddDiscoveredToLedger}
+        isDomainInLedger={(domain) => watchlist.some((w) => w.domain === domain)}
+      />
 
       <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:text-slate-400">

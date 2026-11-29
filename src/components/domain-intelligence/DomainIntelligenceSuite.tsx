@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
+  Activity,
   ArrowLeft,
   Clock,
   Layers,
   Search,
   Sparkles,
-  X,
+  Tag,
 } from 'lucide-react';
 import type {
   DiscoveredDomainData,
@@ -17,10 +18,15 @@ export type IntelligenceTabId =
   | 'instant-search'
   | 'ai-name-studio'
   | 'bulk-scanner'
-  | 'aftermarket';
+  | 'aftermarket'
+  | 'market-demand';
+
+export type AftermarketSubView = 'premium' | 'expiring';
 
 interface DomainIntelligenceSuiteProps {
   activeTab?: IntelligenceTabId;
+  aftermarketSubView?: AftermarketSubView;
+  openTldCustomizerSignal?: number;
   onTabChange?: (tab: IntelligenceTabId) => void;
   onBackToLedger?: () => void;
   onOpenWatchlist?: () => void;
@@ -34,37 +40,39 @@ interface DomainIntelligenceSuiteProps {
 export const INTELLIGENCE_TABS: ReadonlyArray<{
   id: IntelligenceTabId;
   label: string;
-  shortDesc: string;
   description: string;
 }> = [
   {
     id: 'instant-search',
     label: 'Instant Search',
-    shortDesc: 'Type a name, check live availability',
     description: 'Live debounced availability matrix and registrar price comparison',
   },
   {
     id: 'ai-name-studio',
     label: 'AI Name Studio',
-    shortDesc: 'Generate brandable domain ideas',
     description: 'Brandable name synthesis, phonetic clustering, and availability scoring',
   },
   {
     id: 'bulk-scanner',
     label: 'Bulk Scanner',
-    shortDesc: 'Paste a list, check renewals in batch',
     description: 'Multi-line domain list availability, renewal TCO, and CSV export',
   },
   {
     id: 'aftermarket',
     label: 'Aftermarket & Expiring',
-    shortDesc: 'Catch drops & premium listings',
     description: 'Pending-delete drop lists, auction feeds, and brokerage estimates',
+  },
+  {
+    id: 'market-demand',
+    label: 'Market Demand',
+    description: 'Registered TLD saturation, keyword adoption, and active site footprints',
   },
 ];
 
 export const DomainIntelligenceSuite: React.FC<DomainIntelligenceSuiteProps> = ({
   activeTab: controlledTab,
+  aftermarketSubView = 'premium',
+  openTldCustomizerSignal = 0,
   onTabChange,
   onBackToLedger,
   onOpenWatchlist,
@@ -75,7 +83,6 @@ export const DomainIntelligenceSuite: React.FC<DomainIntelligenceSuiteProps> = (
   initialQuery,
 }) => {
   const [internalTab, setInternalTab] = useState<IntelligenceTabId>('instant-search');
-  const [inspectedItem, setInspectedItem] = useState<DomainAvailabilityResult | null>(null);
 
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = (next: IntelligenceTabId) => {
@@ -84,7 +91,6 @@ export const DomainIntelligenceSuite: React.FC<DomainIntelligenceSuiteProps> = (
   };
 
   const handleInspect = (item: DomainAvailabilityResult) => {
-    setInspectedItem(item);
     onInspectDomain?.(item);
   };
 
@@ -170,34 +176,6 @@ export const DomainIntelligenceSuite: React.FC<DomainIntelligenceSuiteProps> = (
           </p>
         </div>
 
-        {/* Research Drawer Placeholder Notification (when Inspect is clicked) */}
-        {inspectedItem && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:px-5 dark:border-slate-800 dark:bg-slate-950/70">
-            <div className="flex flex-wrap items-center gap-2 text-slate-700 dark:text-slate-300">
-              <span className="font-semibold text-slate-900 dark:text-slate-100">
-                Research Drawer Preview
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
-                {inspectedItem.domain}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Deep DNS, trademark &amp; historical WHOIS inspection drawer will connect here.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setInspectedItem(null)}
-              aria-label="Dismiss inspection preview"
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 whitespace-nowrap shrink-0 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Dismiss</span>
-            </button>
-          </div>
-        )}
-
         {/* Active Tab Panel */}
         <div className="p-4 sm:p-6">
           {activeTab === 'instant-search' && (
@@ -211,6 +189,7 @@ export const DomainIntelligenceSuite: React.FC<DomainIntelligenceSuiteProps> = (
                 isDomainInLedger={isDomainInLedger}
                 onInspectDomain={handleInspect}
                 initialQuery={initialQuery}
+                openTldCustomizerSignal={openTldCustomizerSignal}
               />
             </div>
           )}
@@ -241,9 +220,34 @@ export const DomainIntelligenceSuite: React.FC<DomainIntelligenceSuiteProps> = (
             <PlaceholderTabPanel
               id="panel-aftermarket"
               labelledBy="tab-aftermarket"
-              icon={<Clock className="h-5 w-5 text-slate-400" aria-hidden="true" />}
-              title="Aftermarket & Expiring"
-              subtitle="Planned module for monitoring pending-delete drops, expiring auction feeds, and buy-now aftermarket inventory with target bid alerts."
+              icon={
+                aftermarketSubView === 'expiring' ? (
+                  <Clock className="h-5 w-5 text-slate-400" aria-hidden="true" />
+                ) : (
+                  <Tag className="h-5 w-5 text-slate-400" aria-hidden="true" />
+                )
+              }
+              title={
+                aftermarketSubView === 'expiring'
+                  ? 'Expiring Domains Radar'
+                  : 'Premium & Aftermarket Inventory'
+              }
+              subtitle={
+                aftermarketSubView === 'expiring'
+                  ? 'Planned module for tracking pending-delete drop lists, backorder windows, and auction closing times with direct watchlist alerts.'
+                  : 'Planned module for browsing buy-now aftermarket names, Afternic/Sedo brokerage listings, and valuation multiples synced with your ledger.'
+              }
+              onReturnToSearch={() => setActiveTab('instant-search')}
+            />
+          )}
+
+          {activeTab === 'market-demand' && (
+            <PlaceholderTabPanel
+              id="panel-market-demand"
+              labelledBy="tab-market-demand"
+              icon={<Activity className="h-5 w-5 text-slate-400" aria-hidden="true" />}
+              title="Market Demand (DotDB)"
+              subtitle="Planned module for measuring exact-match keyword saturation across registered TLDs, active live websites, and demand velocity before purchasing."
               onReturnToSearch={() => setActiveTab('instant-search')}
             />
           )}
