@@ -1,5 +1,10 @@
 import type { LiveQuote } from './livePricing.ts';
-import { type LlmTaskType, routeLlmCompletion } from './llmRouter.ts';
+import {
+  type AiProviderLogEntry,
+  type LlmRoutingMode,
+  type LlmTaskType,
+  routeLlmCompletion,
+} from './llmRouter.ts';
 
 export interface AiGroundingSource {
   title: string;
@@ -19,6 +24,7 @@ export interface AiLivePricesResponse {
   quotes: LiveQuote[];
   groundingSources: AiGroundingSource[];
   webSearchQueries: string[];
+  aiMeta?: AiProviderLogEntry;
 }
 
 export class AiPricingError extends Error {
@@ -208,6 +214,7 @@ export async function fetchAiLiveDomainPrices(
     forceRefresh?: boolean;
     availabilityStatus?: 'available' | 'registered' | 'unknown';
     taskType?: LlmTaskType;
+    routingMode?: LlmRoutingMode;
     imageDataUrl?: string;
   } = {}
 ): Promise<AiLivePricesResponse> {
@@ -263,7 +270,13 @@ export async function fetchAiLiveDomainPrices(
       console.log(
         `[LLM Router] [${taskType}] Served by Memory Cache (${cached.data.model}) in 0ms`
       );
-      return { ...cached.data, cached: true };
+      return {
+        ...cached.data,
+        cached: true,
+        ...(cached.data.aiMeta
+          ? { aiMeta: { ...cached.data.aiMeta, cacheStatus: 'HIT' } }
+          : {}),
+      };
     }
   }
 
@@ -328,6 +341,8 @@ ${taskInstructions}`;
 
     const routerResult = await routeLlmCompletion({
       taskType,
+      routingMode: options.routingMode,
+      responseFormat: { type: 'json_object' },
       imageDataUrl: options.imageDataUrl,
       messages: [
         { role: 'system', content: systemPrompt },
@@ -443,6 +458,7 @@ ${taskInstructions}`;
       quotes: validatedQuotes,
       groundingSources: gathered.sources,
       webSearchQueries: [],
+      ...(routerResult.meta ? { aiMeta: routerResult.meta } : {}),
     };
 
     if (summary || validatedQuotes.length > 0) {

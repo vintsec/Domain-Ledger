@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { fetchLiveTldPrices } from './server/livePricing.ts';
 import { AiPricingError, fetchAiLiveDomainPrices } from './server/aiLivePricing.ts';
+import { getAiProviderLogs, getLlmRoutingStatus } from './server/llmRouter.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -469,7 +470,11 @@ async function checkSingleDomain(domain: string, tld: string): Promise<DomainChe
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, llmRouting: getLlmRoutingStatus() });
+});
+
+app.get('/api/ai-logs', (_req, res) => {
+  res.json({ logs: getAiProviderLogs() });
 });
 
 app.post('/api/check-domain', async (req, res) => {
@@ -679,6 +684,8 @@ app.post('/api/ai-live-prices', async (req, res) => {
     const forceRefresh = Boolean(req.body?.forceRefresh);
     const taskType =
       req.body?.taskType === 'deep_analysis' ? 'deep_analysis' : 'fast_summary';
+    const routingMode =
+      req.body?.routingMode === 'preferred' ? 'preferred' : 'smart';
     const rawImage =
       typeof req.body?.imageDataUrl === 'string' ? req.body.imageDataUrl.trim() : '';
     const imageDataUrl = /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(rawImage)
@@ -702,6 +709,7 @@ app.post('/api/ai-live-prices', async (req, res) => {
       forceRefresh,
       availabilityStatus: cachedAvail.result.status,
       taskType,
+      routingMode,
       imageDataUrl,
     });
     res.json(aiResult);
@@ -722,7 +730,7 @@ async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);

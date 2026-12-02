@@ -47,6 +47,21 @@ export interface AiGroundingSource {
 }
 
 export type AiTaskType = 'fast_summary' | 'deep_analysis';
+export type AiRoutingMode = 'smart' | 'preferred';
+export type AiBillingTier = 'FREE_TIER' | 'TRIAL_CREDITS';
+
+export interface AiProviderMetadata {
+  timestamp: string;
+  app: string;
+  providerName: string;
+  routedModel: string;
+  billingTier: AiBillingTier;
+  creditBurnAlert: boolean;
+  fallbackStep: number;
+  cacheStatus: string;
+  latencyMs: number;
+  logId: string | null;
+}
 
 export interface AiLivePricesResponse {
   domain: string;
@@ -61,6 +76,7 @@ export interface AiLivePricesResponse {
   quotes: LiveRegistrarQuote[];
   groundingSources: AiGroundingSource[];
   webSearchQueries: string[];
+  aiMeta?: AiProviderMetadata;
 }
 
 export interface WatchlistItem {

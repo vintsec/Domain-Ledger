@@ -837,15 +837,39 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="font-mono text-[11px] text-indigo-700/80 tabular-nums dark:text-indigo-300/80">
-                  {activeAiResponse.taskType === 'deep_analysis' ? 'Deep Analysis' : 'Fast Summary'} ·{' '}
-                  {activeAiResponse.model} · {activeAiResponse.quotes.length} registrars checked
-                  {activeAiResponse.cached ? ' · Cached' : ''} ·{' '}
-                  {new Date(activeAiResponse.fetchedAt).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeAiResponse.aiMeta && (
+                    <span
+                      title={
+                        activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS'
+                          ? `Trial credits fallback (step ${activeAiResponse.aiMeta.fallbackStep}) · ${activeAiResponse.aiMeta.latencyMs}ms${activeAiResponse.aiMeta.logId ? ` · Log ${activeAiResponse.aiMeta.logId}` : ''}`
+                          : `Free tier (${activeAiResponse.aiMeta.fallbackStep === 0 ? 'primary auto' : `fallback step ${activeAiResponse.aiMeta.fallbackStep}`}) · ${activeAiResponse.aiMeta.latencyMs}ms${activeAiResponse.aiMeta.logId ? ` · Log ${activeAiResponse.aiMeta.logId}` : ''}`
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
+                        activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS'
+                          ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700/80 dark:bg-amber-950/50 dark:text-amber-300'
+                          : 'border-emerald-200/90 bg-emerald-50/90 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300'
+                      }`}
+                    >
+                      {activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS' && (
+                        <AlertTriangle className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      )}
+                      <span>
+                        {activeAiResponse.aiMeta.providerName} · {activeAiResponse.aiMeta.routedModel} · Cache ({activeAiResponse.aiMeta.cacheStatus})
+                      </span>
+                    </span>
+                  )}
+                  <span className="font-mono text-[11px] text-indigo-700/80 tabular-nums dark:text-indigo-300/80">
+                    {activeAiResponse.taskType === 'deep_analysis' ? 'Deep Analysis' : 'Fast Summary'} ·{' '}
+                    {!activeAiResponse.aiMeta ? `${activeAiResponse.model} · ` : ''}
+                    {activeAiResponse.quotes.length} registrars checked
+                    {activeAiResponse.cached ? ' · Cached' : ''} ·{' '}
+                    {new Date(activeAiResponse.fetchedAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </div>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                 {activeAiResponse.summary
