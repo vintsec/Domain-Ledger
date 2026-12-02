@@ -53,6 +53,7 @@ export type AiBillingTier = 'FREE_TIER' | 'TRIAL_CREDITS';
 export interface AiProviderMetadata {
   timestamp: string;
   app: string;
+  ok?: boolean;
   providerName: string;
   routedModel: string;
   billingTier: AiBillingTier;
@@ -61,6 +62,9 @@ export interface AiProviderMetadata {
   cacheStatus: string;
   latencyMs: number;
   logId: string | null;
+  httpStatus?: number | null;
+  error?: string | null;
+  cloudflareNotConfigured?: boolean;
 }
 
 export interface AiLivePricesResponse {

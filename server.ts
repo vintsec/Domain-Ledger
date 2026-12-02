@@ -6,12 +6,25 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { fetchLiveTldPrices } from './server/livePricing.ts';
 import { AiPricingError, fetchAiLiveDomainPrices } from './server/aiLivePricing.ts';
-import { getAiProviderLogs, getLlmRoutingStatus } from './server/llmRouter.ts';
+import {
+  getAiHealthStatus,
+  getAiProviderLogs,
+  getLastAiAttempts,
+  getLlmRoutingStatus,
+  type LlmChatMessage,
+  routeLlmCompletion,
+} from './server/llmRouter.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename =
+  typeof import.meta.url === 'string' && import.meta.url.startsWith('file:')
+    ? fileURLToPath(import.meta.url)
+    : 'server.ts';
+const __dirname =
+  typeof import.meta.url === 'string' && import.meta.url.startsWith('file:')
+    ? path.dirname(__filename)
+    : '.';
 
-const app = express();
+export const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '32kb' }));
@@ -473,8 +486,108 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, llmRouting: getLlmRoutingStatus() });
 });
 
+app.get('/api/ai-health', (_req, res) => {
+  res.json(getAiHealthStatus());
+});
+
 app.get('/api/ai-logs', (_req, res) => {
-  res.json({ logs: getAiProviderLogs() });
+  res.json({ logs: getAiProviderLogs(), lastAttempts: getLastAiAttempts() });
+});
+
+app.post('/api/ai/chat', async (req, res) => {
+  try {
+    const rawMessages = Array.isArray(req.body?.messages) ? req.body.messages : null;
+    if (!rawMessages || rawMessages.length === 0 || rawMessages.length > 20) {
+      res.status(400).json({
+        ok: false,
+        error: 'Provide between 1 and 20 chat messages.',
+        httpStatus: 400,
+      });
+      return;
+    }
+
+    const sanitizedMessages: LlmChatMessage[] = [];
+    for (const item of rawMessages) {
+      if (!item || typeof item !== 'object') continue;
+      const role = (item as { role?: unknown }).role;
+      const content = (item as { content?: unknown }).content;
+      if (
+        (role === 'system' || role === 'user' || role === 'assistant') &&
+        typeof content === 'string' &&
+        content.trim().length > 0
+      ) {
+        sanitizedMessages.push({
+          role,
+          content: content.trim().slice(0, 8000),
+        });
+      }
+    }
+
+    if (sanitizedMessages.length === 0) {
+      res.status(400).json({
+        ok: false,
+        error: 'At least one non-empty message with a valid role is required.',
+        httpStatus: 400,
+      });
+      return;
+    }
+
+    const taskType =
+      req.body?.taskType === 'deep_analysis' ? 'deep_analysis' : 'fast_summary';
+    const routingMode =
+      req.body?.routingMode === 'preferred' ? 'preferred' : 'smart';
+    const skipCache = Boolean(req.body?.skipCache);
+    const responseFormat =
+      req.body?.responseFormat &&
+      typeof req.body.responseFormat === 'object' &&
+      (req.body.responseFormat as { type?: unknown }).type === 'json_object'
+        ? { type: 'json_object' as const }
+        : undefined;
+
+    const routerResult = await routeLlmCompletion({
+      messages: sanitizedMessages,
+      taskType,
+      routingMode,
+      responseFormat,
+      skipCache,
+    });
+
+    if (!routerResult.ok) {
+      const httpStatus =
+        routerResult.meta?.httpStatus &&
+        routerResult.meta.httpStatus >= 400 &&
+        routerResult.meta.httpStatus < 600
+          ? routerResult.meta.httpStatus
+          : 502;
+      res.status(httpStatus).json({
+        ok: false,
+        error: routerResult.meta?.error || 'All Cloudflare AI Gateway providers failed.',
+        httpStatus,
+        provider: routerResult.meta?.providerName || 'Cloudflare AI Gateway',
+        model: routerResult.meta?.routedModel || 'custom/my-auto',
+        aiMeta: routerResult.meta,
+        attempts: routerResult.attempts,
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      reply: routerResult.text,
+      provider: routerResult.provider,
+      model: routerResult.model,
+      latencyMs: routerResult.latencyMs,
+      aiMeta: routerResult.meta,
+      attempts: routerResult.attempts,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unable to complete AI chat request.';
+    res.status(500).json({
+      ok: false,
+      error: message,
+      httpStatus: 500,
+    });
+  }
 });
 
 app.post('/api/check-domain', async (req, res) => {
@@ -728,7 +841,8 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
-    const { createServer: createViteServer } = await import('vite');
+    const vitePkg = 'vite';
+    const { createServer: createViteServer } = await import(/* @vite-ignore */ vitePkg);
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
@@ -749,4 +863,17 @@ async function startServer() {
   });
 }
 
-startServer();
+const isCloudflareWorker =
+  typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+const isDirectEntry =
+  !isCloudflareWorker &&
+  typeof process !== 'undefined' &&
+  Array.isArray(process.argv) &&
+  Boolean(process.argv[1]) &&
+  /(?:^|[\\/])server\.[cm]?[jt]s$/i.test(process.argv[1]);
+
+if (isDirectEntry) {
+  startServer();
+}
+
+export default app;

@@ -841,21 +841,39 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
                   {activeAiResponse.aiMeta && (
                     <span
                       title={
-                        activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS'
-                          ? `Trial credits fallback (step ${activeAiResponse.aiMeta.fallbackStep}) · ${activeAiResponse.aiMeta.latencyMs}ms${activeAiResponse.aiMeta.logId ? ` · Log ${activeAiResponse.aiMeta.logId}` : ''}`
-                          : `Free tier (${activeAiResponse.aiMeta.fallbackStep === 0 ? 'primary auto' : `fallback step ${activeAiResponse.aiMeta.fallbackStep}`}) · ${activeAiResponse.aiMeta.latencyMs}ms${activeAiResponse.aiMeta.logId ? ` · Log ${activeAiResponse.aiMeta.logId}` : ''}`
+                        activeAiResponse.aiMeta.ok === false
+                          ? `${activeAiResponse.aiMeta.providerName} failed (HTTP ${activeAiResponse.aiMeta.httpStatus ?? 'ERR'}): ${activeAiResponse.aiMeta.error ?? 'Unknown error'}`
+                          : activeAiResponse.aiMeta.cloudflareNotConfigured
+                            ? `Cloudflare not configured — direct @google/genai fallback · ${activeAiResponse.aiMeta.latencyMs}ms`
+                            : activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS'
+                              ? `Trial credits fallback (step ${activeAiResponse.aiMeta.fallbackStep}) · ${activeAiResponse.aiMeta.latencyMs}ms${activeAiResponse.aiMeta.logId ? ` · Log ${activeAiResponse.aiMeta.logId}` : ''}`
+                              : `Free tier (${activeAiResponse.aiMeta.fallbackStep === 0 ? 'primary auto' : `fallback step ${activeAiResponse.aiMeta.fallbackStep}`}) · ${activeAiResponse.aiMeta.latencyMs}ms${activeAiResponse.aiMeta.logId ? ` · Log ${activeAiResponse.aiMeta.logId}` : ''}`
                       }
                       className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
-                        activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS'
-                          ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700/80 dark:bg-amber-950/50 dark:text-amber-300'
-                          : 'border-emerald-200/90 bg-emerald-50/90 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        activeAiResponse.aiMeta.ok === false
+                          ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800/80 dark:bg-rose-950/50 dark:text-rose-300'
+                          : activeAiResponse.aiMeta.cloudflareNotConfigured ||
+                              activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS'
+                            ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700/80 dark:bg-amber-950/50 dark:text-amber-300'
+                            : 'border-emerald-200/90 bg-emerald-50/90 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300'
                       }`}
                     >
-                      {activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS' && (
-                        <AlertTriangle className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      {(activeAiResponse.aiMeta.ok === false ||
+                        activeAiResponse.aiMeta.cloudflareNotConfigured ||
+                        activeAiResponse.aiMeta.billingTier === 'TRIAL_CREDITS') && (
+                        <AlertTriangle
+                          className={`h-3 w-3 shrink-0 ${
+                            activeAiResponse.aiMeta.ok === false
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                          aria-hidden="true"
+                        />
                       )}
                       <span>
-                        {activeAiResponse.aiMeta.providerName} · {activeAiResponse.aiMeta.routedModel} · Cache ({activeAiResponse.aiMeta.cacheStatus})
+                        {activeAiResponse.aiMeta.ok === false
+                          ? `${activeAiResponse.aiMeta.cloudflareNotConfigured ? 'Cloudflare not configured · ' : ''}HTTP ${activeAiResponse.aiMeta.httpStatus ?? 'ERR'} · ${activeAiResponse.aiMeta.providerName} · ${(activeAiResponse.aiMeta.error || 'Request failed').slice(0, 80)}`
+                          : `${activeAiResponse.aiMeta.cloudflareNotConfigured ? 'Cloudflare not configured · ' : ''}${activeAiResponse.aiMeta.providerName} · ${activeAiResponse.aiMeta.routedModel} · Cache (${activeAiResponse.aiMeta.cacheStatus})`}
                       </span>
                     </span>
                   )}

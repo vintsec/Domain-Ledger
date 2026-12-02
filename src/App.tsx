@@ -8,6 +8,7 @@ import { WatchlistPanel } from './components/WatchlistPanel';
 import { InstantSearchTab } from './components/domain-intelligence/InstantSearchTab';
 import { DomainResearchDrawer } from './components/domain-intelligence/DomainResearchDrawer';
 import { DomainResearchPage } from './components/domain-intelligence/DomainResearchPage';
+import { AiNameStudioPage } from './components/domain-intelligence/AiNameStudioPage';
 import {
   ProductPageLayout,
   StandalonePlaceholderCard,
@@ -584,17 +585,19 @@ export default function App() {
           {currentPath === '/ai-name-studio' && (
             <ProductPageLayout
               title="AI Name Studio"
-              subtitle="Turn any product brief or keyword into brandable domain candidates with batch availability checks."
+              subtitle="Generate brandable domain candidates, evaluate brandability, and compare TLD strategies via Cloudflare AI Gateway."
               categoryLabel="DomainLedger · Brand Discovery"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
             >
-              <StandalonePlaceholderCard
-                icon={<Sparkles className="h-5 w-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />}
-                title="AI Name Studio"
-                description="Generate brandable domain ideas, cluster phonetic variants, check live availability in batch, and save winning candidates directly into your DomainLedger watchlist."
-                onNavigateProduct={navigateTo}
+              <AiNameStudioPage
+                onAddToLedger={handleAddDiscoveredToLedger}
+                isDomainInLedger={(domain) => watchlist.some((w) => w.domain === domain)}
+                onInspectDomain={(domain) => {
+                  setResearchDrawerDomain(domain);
+                  setResearchDrawerOpen(true);
+                }}
               />
             </ProductPageLayout>
           )}

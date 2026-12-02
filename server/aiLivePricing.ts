@@ -344,13 +344,14 @@ ${taskInstructions}`;
       routingMode: options.routingMode,
       responseFormat: { type: 'json_object' },
       imageDataUrl: options.imageDataUrl,
+      skipCache: Boolean(options.forceRefresh),
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
       ],
     });
 
-    // Tier 7 (Hard Safety Net): Return raw Direct Feeds data without an AI summary
+    // Tier 7 (Hard Safety Net): Return raw Direct Feeds data with exact failure metadata
     if (!routerResult.ok) {
       return {
         domain: normalizedDomain,
@@ -364,6 +365,7 @@ ${taskInstructions}`;
         quotes: [],
         groundingSources: gathered.sources,
         webSearchQueries: [],
+        ...(routerResult.meta ? { aiMeta: routerResult.meta } : {}),
       };
     }
 
