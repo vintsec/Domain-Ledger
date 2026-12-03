@@ -1,6 +1,108 @@
-import { httpServerHandler } from 'cloudflare:node';
-import { app } from './index';
+import {
+  type DomainApiEnv,
+  handleAiChat,
+  handleAiHealth,
+  handleAiLivePrices,
+  handleAiLogs,
+  handleCheckDomain,
+  handleHealth,
+  handleLivePrices,
+  handleWhois,
+} from './domainApi.ts';
 
-app.listen(8080);
+export interface Env extends DomainApiEnv {
+  ASSETS?: { fetch: typeof fetch };
+}
 
-export default httpServerHandler({ port: 8080 });
+function jsonResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    },
+  });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        },
+      });
+    }
+
+    const url = new URL(request.url);
+    const pathname = url.pathname;
+
+    try {
+      if (pathname === '/api/ai-health' && request.method === 'GET') {
+        return jsonResponse(handleAiHealth(env));
+      }
+
+      if (pathname === '/api/health' && request.method === 'GET') {
+        return jsonResponse(handleHealth(env));
+      }
+
+      if (pathname === '/api/ai-logs' && request.method === 'GET') {
+        return jsonResponse(handleAiLogs());
+      }
+
+      if (pathname === '/api/check-domain' && request.method === 'POST') {
+        const body = (await request.json().catch(() => ({}))) as {
+          query?: unknown;
+          tlds?: unknown;
+        };
+        const result = await handleCheckDomain(body.query, body.tlds, env);
+        return jsonResponse(result.data, result.status);
+      }
+
+      if (pathname === '/api/whois' && request.method === 'GET') {
+        const domain = url.searchParams.get('domain') || '';
+        const result = await handleWhois(domain, env);
+        return jsonResponse(result.data, result.status);
+      }
+
+      if (pathname === '/api/live-prices' && request.method === 'GET') {
+        const tld = url.searchParams.get('tld') || '.com';
+        const refresh =
+          url.searchParams.get('refresh') === 'true' ||
+          url.searchParams.get('refresh') === '1';
+        const result = await handleLivePrices(tld, refresh);
+        return jsonResponse(result.data, result.status);
+      }
+
+      if (pathname === '/api/ai-live-prices' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const result = await handleAiLivePrices(body, env);
+        return jsonResponse(result.data, result.status);
+      }
+
+      if (pathname === '/api/ai/chat' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const result = await handleAiChat(body, env);
+        return jsonResponse(result, result.httpStatus || (result.ok ? 200 : 502));
+      }
+
+      if (pathname.startsWith('/api/')) {
+        return jsonResponse({ error: 'Endpoint not found' }, 404);
+      }
+
+      if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
+        return await env.ASSETS.fetch(request);
+      }
+
+      return new Response('Not Found', { status: 404 });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Internal Server Error';
+      return jsonResponse({ error: msg }, 500);
+    }
+  },
+};
