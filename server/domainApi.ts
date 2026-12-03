@@ -1059,28 +1059,64 @@ export async function routeLlmCompletion(
     {
       const stepStart = Date.now();
       try {
-        const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`;
-        const headers: Record<string, string> = {
-          Authorization: `Bearer ${apiToken}`,
-          'cf-aig-gateway-id': gatewayId,
-          'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
-          'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: 'primary-auto' }),
-          'Content-Type': 'application/json',
-          ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
-        };
+        const urlsToTry = apiToken.startsWith('cfat_')
+          ? [
+              `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/openai/v1/chat/completions`,
+              `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/chat/completions`,
+              `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`
+            ]
+          : [
+              `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`,
+              `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/openai/v1/chat/completions`,
+              `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/chat/completions`
+            ];
 
-        const body: Record<string, unknown> = {
-          model: 'custom/my-auto',
-          messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
-          max_tokens: params.maxTokens,
-          temperature: params.temperature,
-          ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
-          ...(routingMode === 'preferred'
-            ? { options: { routing: { algorithm: 'preferred' } } }
-            : {}),
-        };
+        let lastGatewayErr: unknown = null;
+        let result: { data: unknown; headers: Headers } | null = null;
 
-        const result = await postGatewayJson(url, headers, body, GATEWAY_TIMEOUT_MS);
+        for (const url of urlsToTry) {
+          try {
+            const isGatewayUrl = url.includes('gateway.ai.cloudflare.com');
+            const headers: Record<string, string> = isGatewayUrl
+              ? {
+                  Authorization: `Bearer ${apiToken}`,
+                  'cf-aig-authorization': `Bearer ${apiToken}`,
+                  'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
+                  'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: 'primary-auto' }),
+                  'Content-Type': 'application/json',
+                  ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
+                }
+              : {
+                  Authorization: `Bearer ${apiToken}`,
+                  'cf-aig-gateway-id': gatewayId,
+                  'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
+                  'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: 'primary-auto' }),
+                  'Content-Type': 'application/json',
+                  ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
+                };
+
+            const body: Record<string, unknown> = {
+              model: isGatewayUrl ? 'openai/gpt-4o' : 'custom/my-auto',
+              messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
+              max_tokens: params.maxTokens,
+              temperature: params.temperature,
+              ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
+              ...(routingMode === 'preferred' && !isGatewayUrl
+                ? { options: { routing: { algorithm: 'preferred' } } }
+                : {}),
+            };
+
+            result = await postGatewayJson(url, headers, body, GATEWAY_TIMEOUT_MS);
+            if (result) break;
+          } catch (err) {
+            lastGatewayErr = err;
+          }
+        }
+
+        if (!result) {
+          throw lastGatewayErr || new Error('All Step 0 connection endpoints failed');
+        }
+
         const text = extractOpenAiContent(result.data);
         if (!text) {
           throw new Error('Empty completion text from custom/my-auto');
