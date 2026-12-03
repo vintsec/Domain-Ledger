@@ -174,51 +174,19 @@ const FALLBACK_RDAP_SERVERS: Record<string, string> = {
 export const FALLBACK_PROVIDERS: readonly FallbackProviderConfig[] = [
   {
     stepNumber: 1,
-    providerName: 'Groq',
+    providerName: 'Cloudflare Workers AI',
     billingTier: 'FREE_TIER',
-    pathSuffix: 'groq/openai/v1/chat/completions',
-    model: 'llama-3.3-70b-versatile',
-    tierMetadata: 'fallback-1-groq-free',
+    pathSuffix: 'workers-ai/v1/chat/completions',
+    model: '@cf/meta/llama-3.3-70b-instruct-fp8',
+    tierMetadata: 'fallback-1-workers-ai',
   },
   {
     stepNumber: 2,
-    providerName: 'Mistral',
+    providerName: 'Cloudflare Workers AI Fast',
     billingTier: 'FREE_TIER',
-    pathSuffix: 'mistral/v1/chat/completions',
-    model: 'mistral-small-latest',
-    tierMetadata: 'fallback-2-mistral-free',
-  },
-  {
-    stepNumber: 3,
-    providerName: 'OpenRouter',
-    billingTier: 'FREE_TIER',
-    pathSuffix: 'openrouter/v1/chat/completions',
-    model: 'openrouter/free',
-    tierMetadata: 'fallback-3-openrouter-free',
-  },
-  {
-    stepNumber: 4,
-    providerName: 'NVIDIA NIM',
-    billingTier: 'TRIAL_CREDITS',
-    pathSuffix: 'custom-nvidia/v1/chat/completions',
-    model: 'meta/llama-3.1-8b-instruct',
-    tierMetadata: 'fallback-4-nvidia-trial',
-  },
-  {
-    stepNumber: 5,
-    providerName: 'SambaNova',
-    billingTier: 'TRIAL_CREDITS',
-    pathSuffix: 'custom-sambanova/v1/chat/completions',
-    model: 'Meta-Llama-3.3-70B-Instruct',
-    tierMetadata: 'fallback-5-sambanova-trial',
-  },
-  {
-    stepNumber: 6,
-    providerName: 'Sarvam',
-    billingTier: 'TRIAL_CREDITS',
-    pathSuffix: 'custom-sarvam/v1/chat/completions',
-    model: 'sarvam-m',
-    tierMetadata: 'fallback-6-sarvam-trial',
+    pathSuffix: 'workers-ai/v1/chat/completions',
+    model: '@cf/meta/llama-3-8b-instruct',
+    tierMetadata: 'fallback-2-workers-ai-fast',
   },
 ] as const;
 
@@ -564,6 +532,15 @@ export async function checkSingleDomain(domain: string, tld: string): Promise<Do
           status: 'registered',
           source: 'DNS',
           note: 'Active DNS nameservers detected',
+          latencyMs: Date.now() - start,
+        };
+      }
+      if (dnsJson.Status === 3 || (dnsJson.Status === 0 && (!dnsJson.Answer || dnsJson.Answer.length === 0))) {
+        return {
+          domain,
+          tld,
+          status: 'available',
+          source: 'DNS',
           latencyMs: Date.now() - start,
         };
       }
