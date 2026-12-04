@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Provider API Health Monitor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#151c2c',
+              950: '#0b0f19',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+          <i class="fa-solid fa-server text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-100 tracking-tight">AI Provider API Health Monitor</h1>
+          <p class="text-xs text-slate-400 font-mono" id="header-timestamp">Checked at: Loading...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button onclick="fetchLiveWorkersApi()" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/30 transition-colors shadow-sm">
+          <i class="fa-solid fa-cloud-arrow-down text-emerald-400"></i>
+          <span>Fetch Live Workers API</span>
+        </button>
+        <button onclick="openLoadJsonModal()" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors shadow-sm">
+          <i class="fa-solid fa-code"></i>
+          <span>Load New JSON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
+
+    <!-- KPI Summary Row (4 Cards) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Card 1 -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">Total APIs Tested</span>
+          <div class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"><i class="fa-solid fa-cubes text-sm"></i></div>
+        </div>
+        <p class="mt-3 text-3xl font-bold text-slate-100 font-mono" id="kpi-total">9</p>
+        <div class="mt-2 text-xs text-slate-500">Configured gateway endpoints</div>
+      </div>
+      <!-- Card 2 -->
+      <div class="rounded-xl border border-emerald-900/40 bg-emerald-950/10 p-5 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-emerald-400">Working Fine</span>
+          <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"><i class="fa-solid fa-circle-check text-sm"></i></div>
+        </div>
+        <p class="mt-3 text-3xl font-bold text-emerald-300 font-mono" id="kpi-working">2</p>
+        <div class="mt-2 text-xs text-emerald-500/80">HTTP 200 operational</div>
+      </div>
+      <!-- Card 3 -->
+      <div class="rounded-xl border border-rose-900/40 bg-rose-950/10 p-5 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-rose-400">Failing / Errors</span>
+          <div class="p-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20"><i class="fa-solid fa-triangle-exclamation text-sm"></i></div>
+        </div>
+        <p class="mt-3 text-3xl font-bold text-rose-300 font-mono" id="kpi-failing">7</p>
+        <div class="mt-2 text-xs text-rose-500/80">HTTP 402, 404, 405</div>
+      </div>
+      <!-- Card 4 -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">Fastest / Avg Latency</span>
+          <div class="p-2 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20"><i class="fa-solid fa-gauge-high text-sm"></i></div>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span class="text-2xl font-bold text-slate-100 font-mono" id="kpi-fastest">205ms</span>
+          <span class="text-xs text-slate-400 font-mono" id="kpi-avg">avg 1,320ms</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-500">Response time profile</div>
+      </div>
+    </div>
+
+    <!-- Controls & Filtering Row -->
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4 bg-slate-900/60 border border-slate-800 rounded-xl p-4 shadow-sm">
+      <!-- Search Input -->
+      <div class="relative w-full md:w-80">
+        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <i class="fa-solid fa-magnifying-glass text-xs"></i>
+        </span>
+        <input 
+          type="text" 
+          id="search-input" 
+          oninput="handleSearch()" 
+          placeholder="Filter by API name or model..." 
+          class="w-full rounded-lg border border-slate-700 bg-slate-800/80 pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors"
+        >
+      </div>
+
+      <!-- Quick Filter Tabs -->
+      <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-lg border border-slate-700 w-full md:w-auto overflow-x-auto">
+        <button onclick="setFilter('all')" id="tab-all" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors bg-indigo-600 text-white shadow-sm whitespace-nowrap">
+          All (<span id="count-all">9</span>)
+        </button>
+        <button onclick="setFilter('yes')" id="tab-yes" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-slate-400 hover:text-slate-200 whitespace-nowrap">
+          Working: Yes (<span id="count-yes">2</span>)
+        </button>
+        <button onclick="setFilter('no')" id="tab-no" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-slate-400 hover:text-slate-200 whitespace-nowrap">
+          Working: No (<span id="count-no">7</span>)
+        </button>
+      </div>
+
+      <!-- Sort Dropdown -->
+      <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+        <span class="text-xs text-slate-400 whitespace-nowrap">Sort by:</span>
+        <select id="sort-select" onchange="handleSort()" class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors">
+          <option value="default">Default Order</option>
+          <option value="latency-asc">Latency (Low to High)</option>
+          <option value="status">HTTP Status Code</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Main Data Table -->
+    <div class="rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 bg-slate-850/50 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              <th class="py-3.5 px-6">API Name</th>
+              <th class="py-3.5 px-6">Request (Model)</th>
+              <th class="py-3.5 px-6">Response Summary</th>
+              <th class="py-3.5 px-6">API Status</th>
+              <th class="py-3.5 px-6 text-center">Working Fine</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-800/60 text-xs">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live Test Endpoint Quick Link Footer card -->
+    <div class="rounded-xl border border-indigo-900/40 bg-indigo-950/20 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2.5 text-indigo-300">
+        <i class="fa-solid fa-link text-indigo-400"></i>
+        <span>Live Cloudflare Workers Endpoint URL:</span>
+        <a href="https://domain-ledger.vinay-wagaralkar.workers.dev/api/ai-test-providers" target="_blank" class="font-mono underline text-indigo-200 hover:text-white">https://domain-ledger.vinay-wagaralkar.workers.dev/api/ai-test-providers</a>
+      </div>
+      <button onclick="navigator.clipboard.writeText('https://domain-ledger.vinay-wagaralkar.workers.dev/api/ai-test-providers'); alert('Copied live endpoint URL to clipboard!');" class="rounded-lg bg-indigo-600/20 border border-indigo-500/30 px-3 py-1.5 text-indigo-300 hover:bg-indigo-600/30 transition-colors">
+        <i class="fa-solid fa-copy mr-1"></i> Copy URL
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Load New JSON Modal -->
+  <div id="json-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm hidden">
+    <div class="w-full max-w-2xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div class="flex items-center justify-between border-b border-slate-800 px-6 py-4">
+        <div class="flex items-center gap-2 text-slate-100 font-semibold text-sm">
+          <i class="fa-solid fa-code text-indigo-400"></i>
+          <span>Load Updated JSON Payload</span>
+        </div>
+        <button onclick="closeLoadJsonModal()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-400">Paste your updated JSON test results payload below to instantly re-render the dashboard KPIs and table:</p>
+        <textarea id="json-textarea" rows="10" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-xs text-slate-200 focus:outline-none focus:border-indigo-500 leading-relaxed"></textarea>
+      </div>
+      <div class="border-t border-slate-800 px-6 py-4 flex items-center justify-end gap-3 bg-slate-900/90">
+        <button onclick="closeLoadJsonModal()" class="rounded-lg px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800">Cancel</button>
+        <button onclick="applyNewJson()" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 shadow-sm">Apply & Render</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raw Response Inspector Modal / Drawer -->
+  <div id="raw-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm hidden">
+    <div class="w-full max-w-3xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl flex flex-col overflow-hidden max-h-[85vh]">
+      <div class="flex items-center justify-between border-b border-slate-800 px-6 py-4 bg-slate-900/90">
+        <div class="flex items-center gap-2 text-slate-100 font-semibold text-sm">
+          <i class="fa-solid fa-terminal text-indigo-400"></i>
+          <span id="raw-modal-title">Raw Response Inspector</span>
+        </div>
+        <button onclick="closeRawModal()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-6 overflow-y-auto flex-1 font-mono text-xs bg-slate-950 text-slate-300">
+        <pre id="raw-content" class="whitespace-pre-wrap break-all leading-relaxed"></pre>
+      </div>
+      <div class="border-t border-slate-800 px-6 py-4 flex items-center justify-between bg-slate-900/90">
+        <span class="text-xs text-slate-400" id="raw-modal-status">HTTP Status: 200</span>
+        <div class="flex items-center gap-3">
+          <button onclick="copyRawContent()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors">
+            <i class="fa-solid fa-copy"></i> Copy Raw
+          </button>
+          <button onclick="closeRawModal()" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Application Logic -->
+  <script>
+    // Initial dataset provided by user
+    const initialDataset = {"ok":true,"timestamp":"2026-12-04T11:03:37.261Z","results":[{"provider":"Groq","model":"llama-3.1-8b-instant","ok":false,"status":404,"latencyMs":466,"error":"{\"error\":{\"message\":\"The model `llama-3.1-8b-instant` does not exist or you do not have access to it.\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}\n"},{"provider":"NVIDIA NIM","model":"meta/llama-3.1-8b-instruct","ok":false,"status":404,"latencyMs":827,"error":""},{"provider":"SambaNova","model":"Meta-Llama-3.3-70B-Instruct","ok":false,"status":404,"latencyMs":1074,"error":"404 page not found\n"},{"provider":"Mistral AI","model":"mistral-small-latest","ok":false,"status":402,"latencyMs":482,"error":"{\"object\":\"error\",\"message\":\"You need a subscription to access this API.\",\"type\":\"billing_no_api_budget_configured\",\"param\":null,\"code\":\"2314\",\"raw_status_code\":402}"},{"provider":"Cohere","model":"command","ok":false,"status":405,"latencyMs":453,"error":""},{"provider":"OpenRouter","model":"openrouter/free","ok":true,"status":200,"latencyMs":205},{"provider":"Sarvam","model":"sarvam-m","ok":false,"status":404,"latencyMs":835,"error":"{\"error\":{\"message\":\"Not Found\",\"code\":\"not_found_error\",\"request_id\":\"20261204_bde32317-df21-4a8c-b577-f8e1d68a670d\"}}"},{"provider":"Synap402","model":"qwen3-coder-30b","ok":false,"status":404,"latencyMs":801,"error":"<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot POST /ai/v1](https:/synap402.com/v1)/v1/chat/completions</pre>\n</body>\n</html>\n"},{"provider":"Google AI Studio (Gemini)","model":"gemini-3.5-flash-lite","ok":true,"status":200,"latencyMs":5722}]};
+
+    let currentData = initialDataset;
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let currentSort = 'default';
+
+    // Helper: Safely escape HTML
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Helper: Parse and clean error message
+    function parseErrorSummary(rawError) {
+      if (!rawError || !rawError.trim()) {
+        return '<span class="text-slate-500 italic">Empty error body</span>';
+      }
+
+      let text = rawError.trim();
+
+      // Check if it's HTML
+      if (text.startsWith('<!DOCTYPE') || text.startsWith('<html')) {
+        // Strip tags for safe summary
+        const stripped = text.replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                             .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                             .replace(/<[^>]+>/g, ' ')
+                             .replace(/\s+/g, ' ')
+                             .trim();
+        return `<span class="text-rose-400 font-mono">HTML Error: ${escapeHtml(stripped.slice(0, 120))}...</span>`;
+      }
+
+      // Try parsing JSON error
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === 'object') {
+          const msg = parsed.error?.message || parsed.message || JSON.stringify(parsed);
+          return `<span class="text-rose-300 font-mono">${escapeHtml(msg)}</span>`;
+        }
+      } catch {
+        // Not JSON
+      }
+
+      return `<span class="text-rose-300 font-mono">${escapeHtml(text.slice(0, 140))}</span>`;
+    }
+
+    function renderDashboard() {
+      // 1. Header Timestamp
+      const ts = currentData.timestamp || new Date().toISOString();
+      try {
+        const dateObj = new Date(ts);
+        document.getElementById('header-timestamp').innerText = `Checked at: ${dateObj.toUTCString()} (${dateObj.toLocaleTimeString()})`;
+      } catch {
+        document.getElementById('header-timestamp').innerText = `Checked at: ${ts}`;
+      }
+
+      const results = currentData.results || [];
+      const total = results.length;
+      const working = results.filter(r => r.ok).length;
+      const failing = total - working;
+
+      const latencies = results.map(r => r.latencyMs).filter(n => typeof n === 'number' && !isNaN(n));
+      const fastest = latencies.length > 0 ? Math.min(...latencies) : 0;
+      const avg = latencies.length > 0 ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : 0;
+
+      // 2. KPI Cards
+      document.getElementById('kpi-total').innerText = total;
+      document.getElementById('kpi-working').innerText = working;
+      document.getElementById('kpi-failing').innerText = failing;
+      document.getElementById('kpi-fastest').innerText = `${fastest}ms`;
+      document.getElementById('kpi-avg').innerText = `avg ${avg.toLocaleString()}ms`;
+
+      // Tab Counts
+      document.getElementById('count-all').innerText = total;
+      document.getElementById('count-yes').innerText = working;
+      document.getElementById('count-no').innerText = failing;
+
+      // 3. Filter & Sort
+      let filtered = results.filter(r => {
+        if (currentFilter === 'yes' && !r.ok) return false;
+        if (currentFilter === 'no' && r.ok) return false;
+        if (currentSearch) {
+          const q = currentSearch.toLowerCase();
+          const matchProv = (r.provider || '').toLowerCase().includes(q);
+          const matchModel = (r.model || '').toLowerCase().includes(q);
+          if (!matchProv && !matchModel) return false;
+        }
+        return true;
+      });
+
+      if (currentSort === 'latency-asc') {
+        filtered.sort((a, b) => a.latencyMs - b.latencyMs);
+      } else if (currentSort === 'status') {
+        filtered.sort((a, b) => a.status - b.status);
+      }
+
+      // 4. Render Table
+      const tbody = document.getElementById('table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-slate-500 font-medium">No matching API providers found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, index) => {
+        // Status pill color
+        let statusBadgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
+        if (r.status === 200) statusBadgeClass = 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+        else if (r.status === 402) statusBadgeClass = 'bg-amber-500/10 text-amber-300 border-amber-500/30';
+        else if (r.status >= 400) statusBadgeClass = 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+
+        // Response column content
+        let responseContent = '';
+        if (r.ok) {
+          responseContent = `<span class="text-emerald-400 font-medium">Success — Completed in ${r.latencyMs}ms</span>`;
+        } else {
+          const summaryHtml = parseErrorSummary(r.error);
+          responseContent = `
+            <div class="space-y-1">
+              <div>${summaryHtml}</div>
+              <div class="flex items-center gap-2 pt-0.5">
+                <span class="text-slate-400 text-[11px] font-mono">${r.latencyMs}ms</span>
+                <span class="text-slate-600">•</span>
+                <button onclick='openRawModal(${JSON.stringify(r.provider)}, ${JSON.stringify(r.error || "No error body")}, ${r.status})' class="text-indigo-400 hover:text-indigo-300 font-medium text-[11px] underline">View Raw</button>
+              </div>
+            </div>
+          `;
+        }
+
+        // Working badge
+        const workingBadge = r.ok
+          ? `<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"><i class="fa-solid fa-check text-[10px]"></i> Yes</span>`
+          : `<span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 border border-rose-500/20 px-2.5 py-1 text-[11px] font-semibold text-rose-300"><i class="fa-solid fa-xmark text-[10px]"></i> No</span>`;
+
+        return `
+          <tr class="hover:bg-slate-850/40 transition-colors">
+            <td class="py-4 px-6 font-semibold text-slate-100">${escapeHtml(r.provider)}</td>
+            <td class="py-4 px-6"><code class="rounded bg-slate-800/80 border border-slate-700/80 px-2 py-1 text-[11px] font-mono text-indigo-300">${escapeHtml(r.model)}</code></td>
+            <td class="py-4 px-6">${responseContent}</td>
+            <td class="py-4 px-6"><span class="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-mono font-bold ${statusBadgeClass}">${r.status}</span></td>
+            <td class="py-4 px-6 text-center">${workingBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.getElementById('tab-all').className = filter === 'all' ? 'px-3 py-1.5 rounded-md text-xs font-medium transition-colors bg-indigo-600 text-white shadow-sm whitespace-nowrap' : 'px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-slate-400 hover:text-slate-200 whitespace-nowrap';
+      document.getElementById('tab-yes').className = filter === 'yes' ? 'px-3 py-1.5 rounded-md text-xs font-medium transition-colors bg-emerald-600 text-white shadow-sm whitespace-nowrap' : 'px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-slate-400 hover:text-slate-200 whitespace-nowrap';
+      document.getElementById('tab-no').className = filter === 'no' ? 'px-3 py-1.5 rounded-md text-xs font-medium transition-colors bg-rose-600 text-white shadow-sm whitespace-nowrap' : 'px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-slate-400 hover:text-slate-200 whitespace-nowrap';
+      renderDashboard();
+    }
+
+    function handleSearch() {
+      currentSearch = document.getElementById('search-input').value.trim();
+      renderDashboard();
+    }
+
+    function handleSort() {
+      currentSort = document.getElementById('sort-select').value;
+      renderDashboard();
+    }
+
+    // Modal: Load New JSON
+    function openLoadJsonModal() {
+      document.getElementById('json-textarea').value = JSON.stringify(currentData, null, 2);
+      document.getElementById('json-modal').classList.remove('hidden');
+    }
+
+    function closeLoadJsonModal() {
+      document.getElementById('json-modal').classList.add('hidden');
+    }
+
+    function applyNewJson() {
+      const raw = document.getElementById('json-textarea').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.results)) {
+          throw new Error('Invalid JSON structure: must contain a "results" array.');
+        }
+        currentData = parsed;
+        closeLoadJsonModal();
+        renderDashboard();
+        alert('Successfully loaded new JSON payload!');
+      } catch (err) {
+        alert('Invalid JSON: ' + err.message);
+      }
+    }
+
+    // Modal: Raw Response Inspector
+    let activeRawText = '';
+    function openRawModal(providerName, rawError, status) {
+      document.getElementById('raw-modal-title').innerText = `Raw Response Inspector — ${providerName}`;
+      document.getElementById('raw-modal-status').innerText = `HTTP Status Code: ${status}`;
+      activeRawText = rawError;
+      document.getElementById('raw-content').innerText = rawError;
+      document.getElementById('raw-modal').classList.remove('hidden');
+    }
+
+    function closeRawModal() {
+      document.getElementById('raw-modal').classList.add('hidden');
+    }
+
+    function copyRawContent() {
+      navigator.clipboard.writeText(activeRawText);
+      alert('Copied raw response to clipboard!');
+    }
+
+    // Fetch Live from Workers API endpoint
+    async function fetchLiveWorkersApi() {
+      try {
+        const res = await fetch('https://domain-ledger.vinay-wagaralkar.workers.dev/api/ai-test-providers');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && Array.isArray(data.results)) {
+          currentData = data;
+          renderDashboard();
+          alert('Successfully fetched live data from Workers API!');
+        } else {
+          throw new Error('Unexpected response format');
+        }
+      } catch (err) {
+        alert('Failed to fetch live API (CORS or network error). Using current dataset. Error: ' + err.message);
+      }
+    }
+
+    // Initial load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderDashboard();
+    });
+  </script>
+</body>
+</html>
