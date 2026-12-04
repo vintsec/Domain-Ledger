@@ -177,7 +177,7 @@ export const FALLBACK_PROVIDERS: readonly FallbackProviderConfig[] = [
     providerName: 'Groq',
     billingTier: 'FREE_TIER',
     pathSuffix: 'groq/openai/v1/chat/completions',
-    model: 'llama-3.3-70b-versatile',
+    model: 'llama-3.1-8b-instant',
     tierMetadata: 'fallback-1-groq',
   },
   {
@@ -185,7 +185,7 @@ export const FALLBACK_PROVIDERS: readonly FallbackProviderConfig[] = [
     providerName: 'NVIDIA NIM',
     billingTier: 'TRIAL_CREDITS',
     pathSuffix: 'custom-nvidia/v1/chat/completions',
-    model: 'nvidia/nemotron-3-ultra-550b-a55b',
+    model: 'meta/llama-3.1-8b-instruct',
     tierMetadata: 'fallback-2-nvidia',
   },
   {
@@ -209,7 +209,7 @@ export const FALLBACK_PROVIDERS: readonly FallbackProviderConfig[] = [
     providerName: 'Cohere',
     billingTier: 'FREE_TIER',
     pathSuffix: 'cohere/v1/chat/completions',
-    model: 'command-a-03-2025',
+    model: 'command',
     tierMetadata: 'fallback-5-cohere',
   },
   {
@@ -1977,7 +1977,7 @@ export async function handleAiTestProviders(env?: DomainApiEnv) {
   if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') {
     const start = Date.now();
     try {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
       const res = await fetchWithTimeout(geminiUrl, 6000, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1987,7 +1987,7 @@ export async function handleAiTestProviders(env?: DomainApiEnv) {
       const text = await res.text();
       results.push({
         provider: 'Google AI Studio (Gemini)',
-        model: 'gemini-1.5-flash',
+        model: 'gemini-2.5-flash',
         ok: res.ok,
         status: res.status,
         latencyMs,
@@ -1996,7 +1996,7 @@ export async function handleAiTestProviders(env?: DomainApiEnv) {
     } catch (err) {
       results.push({
         provider: 'Google AI Studio (Gemini)',
-        model: 'gemini-1.5-flash',
+        model: 'gemini-2.5-flash',
         ok: false,
         status: 520,
         latencyMs: Date.now() - start,
