@@ -1305,8 +1305,8 @@ export async function routeLlmCompletion(
   if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') {
     const geminiModels =
       effectiveTaskType === 'fast_summary'
-        ? ['gemini-3.1-flash-lite', 'gemini-4-hydrogen']
-        : ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+        ? ['gemini-3.5-flash-lite', 'gemini-1.5-flash']
+        : ['gemini-1.5-flash', 'gemini-3.5-flash-lite'];
     for (const model of geminiModels) {
       const stepStart = Date.now();
       try {
@@ -1977,7 +1977,7 @@ export async function handleAiTestProviders(env?: DomainApiEnv) {
   if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') {
     const start = Date.now();
     try {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`;
       const res = await fetchWithTimeout(geminiUrl, 6000, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1987,7 +1987,7 @@ export async function handleAiTestProviders(env?: DomainApiEnv) {
       const text = await res.text();
       results.push({
         provider: 'Google AI Studio (Gemini)',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         ok: res.ok,
         status: res.status,
         latencyMs,
@@ -1996,7 +1996,7 @@ export async function handleAiTestProviders(env?: DomainApiEnv) {
     } catch (err) {
       results.push({
         provider: 'Google AI Studio (Gemini)',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         ok: false,
         status: 520,
         latencyMs: Date.now() - start,
