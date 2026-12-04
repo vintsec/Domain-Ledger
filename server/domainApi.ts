@@ -174,19 +174,67 @@ const FALLBACK_RDAP_SERVERS: Record<string, string> = {
 export const FALLBACK_PROVIDERS: readonly FallbackProviderConfig[] = [
   {
     stepNumber: 1,
-    providerName: 'Cloudflare Workers AI',
+    providerName: 'Groq',
     billingTier: 'FREE_TIER',
-    pathSuffix: 'workers-ai/v1/chat/completions',
-    model: '@cf/meta/llama-3.3-70b-instruct-fp8',
-    tierMetadata: 'fallback-1-workers-ai',
+    pathSuffix: 'groq/openai/v1/chat/completions',
+    model: 'llama-3.3-70b-versatile',
+    tierMetadata: 'fallback-1-groq',
   },
   {
     stepNumber: 2,
-    providerName: 'Cloudflare Workers AI Fast',
+    providerName: 'NVIDIA NIM',
+    billingTier: 'TRIAL_CREDITS',
+    pathSuffix: 'custom-nvidia/v1/chat/completions',
+    model: 'nvidia/nemotron-3-ultra-550b-a55b',
+    tierMetadata: 'fallback-2-nvidia',
+  },
+  {
+    stepNumber: 3,
+    providerName: 'SambaNova',
+    billingTier: 'TRIAL_CREDITS',
+    pathSuffix: 'custom-sambanova/v1/chat/completions',
+    model: 'Meta-Llama-3.3-70B-Instruct',
+    tierMetadata: 'fallback-3-sambanova',
+  },
+  {
+    stepNumber: 4,
+    providerName: 'Mistral AI',
     billingTier: 'FREE_TIER',
-    pathSuffix: 'workers-ai/v1/chat/completions',
-    model: '@cf/meta/llama-3-8b-instruct',
-    tierMetadata: 'fallback-2-workers-ai-fast',
+    pathSuffix: 'mistral/v1/chat/completions',
+    model: 'mistral-small-latest',
+    tierMetadata: 'fallback-4-mistral',
+  },
+  {
+    stepNumber: 5,
+    providerName: 'Cohere',
+    billingTier: 'FREE_TIER',
+    pathSuffix: 'cohere/v1/chat/completions',
+    model: 'command-a-03-2025',
+    tierMetadata: 'fallback-5-cohere',
+  },
+  {
+    stepNumber: 6,
+    providerName: 'OpenRouter',
+    billingTier: 'FREE_TIER',
+    pathSuffix: 'openrouter/v1/chat/completions',
+    model: 'openrouter/free',
+    tierMetadata: 'fallback-6-openrouter',
+  },
+  {
+    stepNumber: 7,
+    providerName: 'Sarvam',
+    billingTier: 'TRIAL_CREDITS',
+    pathSuffix: 'custom-sarvam/v1/chat/completions',
+    model: 'sarvam-m',
+    tierMetadata: 'fallback-7-sarvam',
+  },
+  {
+    stepNumber: 8,
+    providerName: 'Synap402',
+    billingTier: 'TRIAL_CREDITS',
+    pathSuffix: 'custom-synap402/v1/chat/completions',
+    model: 'qwen3-coder-30b',
+    tierMetadata: 'fallback-8-synap402',
   },
 ] as const;
 
@@ -1160,6 +1208,96 @@ export async function routeLlmCompletion(
           latencyMs,
         });
       }
+    }
+  }
+
+  // Steps 1–3: Configured Fallback Chain (NVIDIA, SambaNova, Groq)
+  for (const spec of FALLBACK_PROVIDERS) {
+    const stepStart = Date.now();
+    try {
+      const url = `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/${spec.pathSuffix}`;
+      const headers: Record<string, string> = {
+        'cf-aig-authorization': `Bearer ${apiToken}`,
+        'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
+        'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: spec.tierMetadata }),
+        'Content-Type': 'application/json',
+        ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
+      };
+
+      const body: Record<string, unknown> = {
+        model: spec.model,
+        messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
+        max_tokens: params.maxTokens,
+        temperature: params.temperature,
+        ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
+      };
+
+      const result = await postGatewayJson(url, headers, body, GATEWAY_TIMEOUT_MS);
+      const text = extractOpenAiContent(result.data);
+      if (!text) {
+        throw new Error(`Empty completion text from ${spec.providerName}`);
+      }
+
+      const latencyMs = Date.now() - stepStart;
+      const metaFields = extractGatewayHeaders(
+        result.headers,
+        result.data,
+        spec.providerName,
+        spec.model,
+        spec.billingTier,
+        spec.stepNumber,
+        skipCache
+      );
+
+      attempts.push({
+        provider: metaFields.providerName,
+        model: metaFields.routedModel,
+        billingTier: metaFields.billingTier,
+        status: 'ok',
+        httpStatus: 200,
+        latencyMs,
+      });
+      lastAiAttempts = [...attempts];
+
+      const logEntry: AiProviderLogEntry = {
+        timestamp: new Date().toISOString(),
+        app: APP_NAME,
+        ok: true,
+        providerName: metaFields.providerName,
+        routedModel: metaFields.routedModel,
+        billingTier: metaFields.billingTier,
+        creditBurnAlert: metaFields.billingTier === 'TRIAL_CREDITS',
+        fallbackStep: metaFields.fallbackStep,
+        cacheStatus: metaFields.cacheStatus,
+        latencyMs,
+        logId: metaFields.logId,
+        httpStatus: 200,
+        error: null,
+        attempts: [...attempts],
+      };
+      recordProviderLog(logEntry);
+
+      return {
+        ok: true,
+        taskType: effectiveTaskType,
+        provider: logEntry.providerName,
+        model: logEntry.routedModel,
+        latencyMs,
+        text,
+        attempts,
+        meta: logEntry,
+      };
+    } catch (err) {
+      const latencyMs = Date.now() - stepStart;
+      const reason = err instanceof Error ? err.message : String(err);
+      attempts.push({
+        provider: spec.providerName,
+        model: spec.model,
+        billingTier: spec.billingTier,
+        status: reason.slice(0, 180),
+        httpStatus: extractHttpStatus(reason),
+        latencyMs,
+      });
     }
   }
 
