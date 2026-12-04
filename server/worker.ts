@@ -4,6 +4,7 @@ import {
   handleAiHealth,
   handleAiLivePrices,
   handleAiLogs,
+  handleAiTestProviders,
   handleCheckDomain,
   handleHealth,
   handleLivePrices,
@@ -45,6 +46,11 @@ export default {
     try {
       if (pathname === '/api/ai-health' && request.method === 'GET') {
         return jsonResponse(handleAiHealth(env));
+      }
+
+      if (pathname === '/api/ai-test-providers' && request.method === 'GET') {
+        const result = await handleAiTestProviders(env);
+        return jsonResponse(result);
       }
 
       if (pathname === '/api/health' && request.method === 'GET') {

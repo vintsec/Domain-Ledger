@@ -1931,3 +1931,79 @@ export async function handleAiLivePrices(
 
   return { status: 200, data: aiResult };
 }
+
+export async function handleAiTestProviders(env?: DomainApiEnv) {
+  const { accountId, gatewayId, apiToken, geminiKey } = getEnvConfig(env);
+  const results: Array<{ provider: string; model: string; ok: boolean; status: number; latencyMs: number; error?: string }> = [];
+
+  for (const spec of FALLBACK_PROVIDERS) {
+    const start = Date.now();
+    try {
+      const url = `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/${spec.pathSuffix}`;
+      const res = await fetchWithTimeout(url, 6000, {
+        method: 'POST',
+        headers: {
+          'cf-aig-authorization': `Bearer ${apiToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: spec.model,
+          messages: [{ role: 'user', content: 'Say hello in 3 words' }],
+          max_tokens: 30,
+        }),
+      });
+      const latencyMs = Date.now() - start;
+      const text = await res.text();
+      results.push({
+        provider: spec.providerName,
+        model: spec.model,
+        ok: res.ok,
+        status: res.status,
+        latencyMs,
+        ...(res.ok ? {} : { error: text.slice(0, 200) }),
+      });
+    } catch (err) {
+      results.push({
+        provider: spec.providerName,
+        model: spec.model,
+        ok: false,
+        status: 520,
+        latencyMs: Date.now() - start,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') {
+    const start = Date.now();
+    try {
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const res = await fetchWithTimeout(geminiUrl, 6000, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'Say hello in 3 words' }] }] }),
+      });
+      const latencyMs = Date.now() - start;
+      const text = await res.text();
+      results.push({
+        provider: 'Google AI Studio (Gemini)',
+        model: 'gemini-1.5-flash',
+        ok: res.ok,
+        status: res.status,
+        latencyMs,
+        ...(res.ok ? {} : { error: text.slice(0, 200) }),
+      });
+    } catch (err) {
+      results.push({
+        provider: 'Google AI Studio (Gemini)',
+        model: 'gemini-1.5-flash',
+        ok: false,
+        status: 520,
+        latencyMs: Date.now() - start,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  return { ok: true, timestamp: new Date().toISOString(), results };
+}
