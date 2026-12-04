@@ -588,7 +588,7 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
                 onClick={() =>
                   onRunAiLiveCheck(
                     activeAvailability.domain,
-                    Boolean(activeAiResponse && activeAiResponse.taskType === aiTaskType),
+                    true,
                     aiTaskType
                   )
                 }
