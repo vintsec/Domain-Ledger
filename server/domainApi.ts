@@ -837,9 +837,11 @@ function extractOpenAiContent(data: unknown): string {
   const msg = first?.message as Record<string, unknown> | undefined;
   const content = msg?.content;
 
-  if (typeof content === 'string') return content.trim();
-  if (Array.isArray(content)) {
-    return content
+  let text = '';
+  if (typeof content === 'string') {
+    text = content.trim();
+  } else if (Array.isArray(content)) {
+    text = content
       .map((part) => {
         if (typeof part === 'string') return part;
         if (
@@ -854,7 +856,26 @@ function extractOpenAiContent(data: unknown): string {
       .join('')
       .trim();
   }
-  return '';
+
+  if (!text && msg) {
+    const reasoning = msg.reasoning || msg.reasoning_content || msg.thought || msg.thoughts;
+    if (typeof reasoning === 'string') {
+      text = reasoning.trim();
+    }
+  }
+
+  if (!text && first) {
+    const topReasoning = first.reasoning || first.reasoning_content || first.thought || first.thoughts;
+    if (typeof topReasoning === 'string') {
+      text = topReasoning.trim();
+    }
+  }
+
+  if (!text && typeof rec.text === 'string') {
+    text = rec.text.trim();
+  }
+
+  return text;
 }
 
 function inferProviderAndTier(
@@ -966,7 +987,7 @@ async function postGatewayJson(
 async function callDirectGeminiLastResort(
   model: string,
   req: LlmRouterRequest,
-  params: { maxTokens: number; temperature: number },
+  params: { maxTokens?: number; temperature: number },
   apiKey: string
 ): Promise<string> {
   const systemMsg = req.messages
@@ -1003,8 +1024,8 @@ async function callDirectGeminiLastResort(
   const body: Record<string, unknown> = {
     contents: [{ role: 'user', parts }],
     generationConfig: {
-      maxOutputTokens: params.maxTokens,
       temperature: params.temperature,
+      ...(params.maxTokens ? { maxOutputTokens: params.maxTokens } : {}),
       ...(isJson ? { responseMimeType: 'application/json' } : {}),
     },
   };
@@ -1052,7 +1073,7 @@ export async function routeLlmCompletion(
   const params =
     effectiveTaskType === 'deep_analysis'
       ? { maxTokens: 1500, temperature: 0.5 }
-      : { maxTokens: 600, temperature: 0.3 };
+      : { temperature: 0.3 };
 
   const attempts: LlmAttemptLog[] = [];
   const overallStart = Date.now();
@@ -1114,8 +1135,8 @@ export async function routeLlmCompletion(
             const body: Record<string, unknown> = {
               model: isGatewayUrl ? 'openai/gpt-4o' : 'custom/my-auto',
               messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
-              max_tokens: params.maxTokens,
               temperature: params.temperature,
+              ...(params.maxTokens ? { max_tokens: params.maxTokens } : {}),
               ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
               ...(routingMode === 'preferred' && !isGatewayUrl
                 ? { options: { routing: { algorithm: 'preferred' } } }
@@ -1218,8 +1239,8 @@ export async function routeLlmCompletion(
       const body: Record<string, unknown> = {
         model: spec.model,
         messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
-        max_tokens: params.maxTokens,
         temperature: params.temperature,
+        ...(params.maxTokens ? { max_tokens: params.maxTokens } : {}),
         ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
       };
 
@@ -1505,7 +1526,7 @@ function generateDeterministicFallback(idea: string, tldPref: string): AiDomainF
 export async function handleAiDomainFinder(
   body: unknown,
   env?: DomainApiEnv
-): Promise<{ ok: boolean; suggestions?: AiDomainFinderItem[]; error?: string; httpStatus?: number }> {
+): Promise<{ ok: boolean; suggestions?: AiDomainFinderItem[]; answeredByModel?: string; error?: string; httpStatus?: number }> {
   const reqObj = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
   const idea = typeof reqObj.idea === 'string' ? reqObj.idea.trim() : '';
   const tldPref = typeof reqObj.tld === 'string' ? reqObj.tld.trim() : 'auto';
@@ -1516,6 +1537,7 @@ export async function handleAiDomainFinder(
   }
 
   const systemPrompt = `You are an expert domain investor and brand strategist. Generate 12 distinct, high-value, brandable domain name suggestions with rationale based on the user's idea.
+If the preferred TLD is "auto", select the most fitting real extension for each suggestion from (.com, .ai, .io, .dev, .tech, .app, .co). Never output ".auto" as a domain extension.
 Respond ONLY with valid JSON matching this exact structure with no extra text or markdown formatting outside the JSON:
 {
   "suggestions": [
@@ -1557,9 +1579,11 @@ Tone: "${tone}"`;
     }
   }
 
+  const answeredByModel = result.ok && result.model ? `${result.provider} (${result.model})` : 'Local Fallback';
+
   if (!Array.isArray(rawList) || rawList.length === 0) {
     const fallback = generateDeterministicFallback(idea, tldPref);
-    return { ok: true, suggestions: fallback };
+    return { ok: true, suggestions: fallback, answeredByModel };
   }
 
   const suggestions: AiDomainFinderItem[] = [];
@@ -1577,8 +1601,10 @@ Tone: "${tone}"`;
     if (!slug) continue;
 
     let tld = typeof rec.tld === 'string' ? rec.tld.trim().toLowerCase() : '';
-    if (!tld || tld === 'auto') {
-      tld = tldPref && tldPref !== 'auto' ? (tldPref.startsWith('.') ? tldPref : `.${tldPref}`) : defaultTlds[idx % defaultTlds.length];
+    if (!tld || tld === 'auto' || tld === '.auto') {
+      tld = tldPref && tldPref !== 'auto' && tldPref !== '.auto'
+        ? (tldPref.startsWith('.') ? tldPref : `.${tldPref}`)
+        : defaultTlds[idx % defaultTlds.length];
     }
     if (!tld.startsWith('.')) tld = `.${tld}`;
 
@@ -1601,10 +1627,10 @@ Tone: "${tone}"`;
 
   if (suggestions.length === 0) {
     const fallback = generateDeterministicFallback(idea, tldPref);
-    return { ok: true, suggestions: fallback };
+    return { ok: true, suggestions: fallback, answeredByModel };
   }
 
-  return { ok: true, suggestions };
+  return { ok: true, suggestions, answeredByModel };
 }
 
 export async function handleAiDomainSuggestions(

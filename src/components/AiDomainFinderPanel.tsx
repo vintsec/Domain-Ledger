@@ -208,9 +208,9 @@ export const AiDomainFinderPanel: React.FC<AiDomainFinderPanelProps> = ({
             </h2>
             <div className="flex items-center gap-2">
               {answeredByModel && (
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500/10 px-2.5 py-1 text-[11px] font-mono font-medium text-indigo-600 border border-indigo-500/20 dark:text-indigo-400">
-                  <ShieldCheck className="h-3 w-3" />
-                  <span>Answered by: {answeredByModel}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500/10 px-3 py-1 text-xs font-mono font-medium text-indigo-600 border border-indigo-500/20 dark:text-indigo-400">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>Model: {answeredByModel}</span>
                 </span>
               )}
               <span className="text-xs text-slate-500 dark:text-slate-400 font-mono hidden sm:inline">
