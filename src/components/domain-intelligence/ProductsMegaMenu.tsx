@@ -45,33 +45,6 @@ export interface ProductNavItem {
 export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
   // Left Column (Core Ledger + Discovery Tools)
   {
-    path: '/search',
-    column: 'left',
-    title: 'Domain Search',
-    subtitle: 'Type a name, see live availability across TLDs',
-    iconBgClass:
-      'border-blue-200/80 bg-blue-50 text-blue-600 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-400',
-    icon: <Search className="h-4 w-4" aria-hidden="true" />,
-  },
-  {
-    path: '/tld-directory',
-    column: 'left',
-    title: 'TLD Directory',
-    subtitle: 'Browse 42+ extensions and compare registrar pricing',
-    iconBgClass:
-      'border-cyan-200/80 bg-cyan-50 text-cyan-700 dark:border-cyan-900/60 dark:bg-cyan-950/60 dark:text-cyan-400',
-    icon: <Table2 className="h-4 w-4" aria-hidden="true" />,
-  },
-  {
-    path: '/price-history',
-    column: 'left',
-    title: 'Price History',
-    subtitle: 'Track 2018–2026 registration and renewal trends',
-    iconBgClass:
-      'border-violet-200/80 bg-violet-50 text-violet-600 dark:border-violet-900/60 dark:bg-violet-950/60 dark:text-violet-400',
-    icon: <TrendingUp className="h-4 w-4" aria-hidden="true" />,
-  },
-  {
     path: '/watchlist',
     column: 'left',
     title: 'Watchlist',
@@ -82,24 +55,6 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
     showWatchlistCount: true,
   },
   {
-    path: '/ai-name-studio',
-    column: 'left',
-    title: 'AI Name Studio',
-    subtitle: 'Turn any phrase into brandable domain ideas',
-    iconBgClass:
-      'border-indigo-200/80 bg-indigo-50 text-indigo-600 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-400',
-    icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
-  },
-  {
-    path: '/ai-suggestions',
-    column: 'left',
-    title: 'AI Domain Suggestions',
-    subtitle: 'Namelix-style brandable name generator',
-    iconBgClass:
-      'border-purple-200/80 bg-purple-50 text-purple-600 dark:border-purple-900/60 dark:bg-purple-950/60 dark:text-purple-400',
-    icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
-  },
-  {
     path: '/ai-domain-finder',
     column: 'left',
     title: 'AI Domain Finder',
@@ -108,42 +63,15 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
       'border-blue-200/80 bg-blue-50 text-blue-600 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-400',
     icon: <Globe className="h-4 w-4" aria-hidden="true" />,
   },
+  // Right Column (Specialized Intelligence Tools)
   {
     path: '/bulk-scanner',
-    column: 'left',
+    column: 'right',
     title: 'Bulk Scanner',
     subtitle: 'Paste a list or CSV, check hundreds at once',
     iconBgClass:
       'border-lime-200/80 bg-lime-50 text-lime-700 dark:border-lime-900/60 dark:bg-lime-950/60 dark:text-lime-400',
     icon: <Layers className="h-4 w-4" aria-hidden="true" />,
-  },
-  // Right Column (Specialized Intelligence Tools)
-  {
-    path: '/domain-extensions',
-    column: 'right',
-    title: 'Domain Extensions',
-    subtitle: 'Compare .com, .ai, .io, and niche TLDs',
-    iconBgClass:
-      'border-teal-200/80 bg-teal-50 text-teal-600 dark:border-teal-900/60 dark:bg-teal-950/60 dark:text-teal-400',
-    icon: <Grid2x2 className="h-4 w-4" aria-hidden="true" />,
-  },
-  {
-    path: '/premium-domains',
-    column: 'right',
-    title: 'Premium Domains',
-    subtitle: 'Browse aftermarket names listed for sale',
-    iconBgClass:
-      'border-amber-200/80 bg-amber-50 text-amber-600 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-400',
-    icon: <Tag className="h-4 w-4" aria-hidden="true" />,
-  },
-  {
-    path: '/expired-domains',
-    column: 'right',
-    title: 'Expired Domains',
-    subtitle: 'Catch high-value names as they drop',
-    iconBgClass:
-      'border-rose-200/80 bg-rose-50 text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-400',
-    icon: <Clock className="h-4 w-4" aria-hidden="true" />,
   },
   {
     path: '/domain-research',
@@ -154,20 +82,23 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
       'border-sky-200/80 bg-sky-50 text-sky-600 dark:border-sky-900/60 dark:bg-sky-950/60 dark:text-sky-400',
     icon: <Microscope className="h-4 w-4" aria-hidden="true" />,
   },
-  {
-    path: '/market-demand',
-    column: 'right',
-    title: 'Market Demand (DotDB)',
-    subtitle: 'Check registered TLD saturation & active sites',
-    iconBgClass:
-      'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
-    icon: <Activity className="h-4 w-4" aria-hidden="true" />,
-  },
 ];
 
-export const VALID_PRODUCT_PATHS = new Set<string>(
-  PRODUCT_NAV_ITEMS.map((item) => item.path)
-);
+export const VALID_PRODUCT_PATHS = new Set<string>([
+  '/search',
+  '/tld-directory',
+  '/price-history',
+  '/watchlist',
+  '/ai-name-studio',
+  '/ai-suggestions',
+  '/ai-domain-finder',
+  '/bulk-scanner',
+  '/domain-extensions',
+  '/premium-domains',
+  '/expired-domains',
+  '/domain-research',
+  '/market-demand',
+]);
 
 const FOOTER_REGISTRARS = ['Spaceship', 'Namecheap', 'Dynadot', 'GoDaddy'] as const;
 
