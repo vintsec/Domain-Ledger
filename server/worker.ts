@@ -1,6 +1,7 @@
 import {
   type DomainApiEnv,
   handleAiChat,
+  handleAiDomainSuggestions,
   handleAiHealth,
   handleAiLivePrices,
   handleAiLogs,
@@ -94,6 +95,12 @@ export default {
       if (pathname === '/api/ai/chat' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         const result = await handleAiChat(body, env);
+        return jsonResponse(result, result.httpStatus || (result.ok ? 200 : 502));
+      }
+
+      if (pathname === '/api/ai-suggestions' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const result = await handleAiDomainSuggestions(body, env);
         return jsonResponse(result, result.httpStatus || (result.ok ? 200 : 502));
       }
 

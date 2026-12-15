@@ -20,6 +20,7 @@ export type ProductRoutePath =
   | '/price-history'
   | '/watchlist'
   | '/ai-name-studio'
+  | '/ai-suggestions'
   | '/bulk-scanner'
   | '/domain-extensions'
   | '/premium-domains'
@@ -85,6 +86,15 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
     subtitle: 'Turn any phrase into brandable domain ideas',
     iconBgClass:
       'border-indigo-200/80 bg-indigo-50 text-indigo-600 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-400',
+    icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    path: '/ai-suggestions',
+    column: 'left',
+    title: 'AI Domain Suggestions',
+    subtitle: 'Namelix-style brandable name generator',
+    iconBgClass:
+      'border-purple-200/80 bg-purple-50 text-purple-600 dark:border-purple-900/60 dark:bg-purple-950/60 dark:text-purple-400',
     icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
   },
   {

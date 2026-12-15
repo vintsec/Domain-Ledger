@@ -1410,6 +1410,126 @@ export async function routeLlmCompletion(
   };
 }
 
+export interface AiSuggestionItem {
+  name: string;
+  slug: string;
+  styleTag: string;
+  tagline: string;
+  brandabilityScore: number;
+  suggestedTlds: string[];
+  accentTheme: 'emerald' | 'indigo' | 'amber' | 'cyan' | 'rose' | 'violet';
+}
+
+export async function handleAiDomainSuggestions(
+  body: unknown,
+  env?: DomainApiEnv
+): Promise<{ ok: boolean; suggestions?: AiSuggestionItem[]; error?: string; httpStatus?: number }> {
+  const reqObj = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+  const keywords = typeof reqObj.keywords === 'string' ? reqObj.keywords.trim() : '';
+  const description = typeof reqObj.description === 'string' ? reqObj.description.trim() : '';
+  const style = typeof reqObj.style === 'string' ? reqObj.style.trim() : 'auto';
+  const randomness = typeof reqObj.randomness === 'string' ? reqObj.randomness.trim() : 'medium';
+  const maxLength = typeof reqObj.maxLength === 'number' ? reqObj.maxLength : 15;
+  const blacklist = typeof reqObj.blacklist === 'string' ? reqObj.blacklist.trim() : '';
+  const likedNames = Array.isArray(reqObj.likedNames)
+    ? reqObj.likedNames.filter((n): n is string => typeof n === 'string').slice(0, 10)
+    : [];
+
+  if (!keywords && likedNames.length === 0) {
+    return { ok: false, error: 'Please enter keywords or provide liked names.', httpStatus: 400 };
+  }
+
+  const temperature = randomness === 'low' ? 0.35 : randomness === 'high' ? 0.95 : 0.70;
+
+  const systemPrompt = `You are an expert brand naming agency and domain strategist (like Namelix). Generate exactly 18 highly creative, memorable domain name suggestions based on the user's seed keywords and preferences.
+Respond ONLY with a valid JSON object in this exact schema (no markdown fences around the JSON):
+{
+  "suggestions": [
+    {
+      "name": "VeloLedger",
+      "slug": "veloledger",
+      "styleTag": "Compound",
+      "tagline": "Lightning-fast financial tracking & ledgers",
+      "brandabilityScore": 94,
+      "suggestedTlds": [".com", ".ai", ".io"],
+      "accentTheme": "emerald"
+    }
+  ]
+}
+Requirements:
+1. Provide exactly 18 distinct suggestions.
+2. Slug must be lowercase alphanumeric SLD only (no spaces or punctuation, max ${maxLength} characters).
+3. styleTag must be one of: "Brandable", "Evocative", "Compound", "Alternate", "Real", "Phrase".
+4. accentTheme must be one of: "emerald", "indigo", "amber", "cyan", "rose", "violet".
+5. brandabilityScore between 60 and 99.`;
+
+  const userPrompt = `Seed keywords: "${keywords}"
+Business description: "${description || 'General web application / startup'}"
+Naming style preference: "${style}"
+Max character length for slug: ${maxLength}
+Strictly exclude words/suffixes: "${blacklist || 'none'}"
+Previously liked names for phonetic inspiration: ${likedNames.length > 0 ? JSON.stringify(likedNames) : 'none'}
+
+Generate 18 distinctive domain suggestions now as JSON.`;
+
+  const result = await routeLlmCompletion(
+    {
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      taskType: 'fast_summary',
+      responseFormat: { type: 'json_object' },
+    },
+    env
+  );
+
+  if (!result.ok) {
+    return {
+      ok: false,
+      error: result.meta?.error || 'AI suggestion generation failed via Cloudflare AI Gateway.',
+      httpStatus: 502,
+    };
+  }
+
+  const parsed = extractJsonObject(result.text);
+  const rawList = parsed && Array.isArray(parsed.suggestions) ? parsed.suggestions : [];
+  const suggestions: AiSuggestionItem[] = [];
+
+  const validThemes = new Set(['emerald', 'indigo', 'amber', 'cyan', 'rose', 'violet']);
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, 32) : '';
+    const slug = typeof rec.slug === 'string' ? rec.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, maxLength) : '';
+    if (!name || !slug) continue;
+
+    const styleTag = typeof rec.styleTag === 'string' ? rec.styleTag.trim() : 'Brandable';
+    const tagline = typeof rec.tagline === 'string' ? rec.tagline.trim().slice(0, 80) : 'Modern digital product';
+    const brandabilityScore = typeof rec.brandabilityScore === 'number' ? Math.min(99, Math.max(50, Math.round(rec.brandabilityScore))) : 85;
+    const suggestedTlds = Array.isArray(rec.suggestedTlds)
+      ? rec.suggestedTlds.filter((t): t is string => typeof t === 'string').map((t) => (t.startsWith('.') ? t : `.${t}`)).slice(0, 3)
+      : ['.com', '.ai', '.io'];
+    const accentTheme = typeof rec.accentTheme === 'string' && validThemes.has(rec.accentTheme) ? (rec.accentTheme as AiSuggestionItem['accentTheme']) : 'indigo';
+
+    suggestions.push({
+      name,
+      slug,
+      styleTag,
+      tagline,
+      brandabilityScore,
+      suggestedTlds,
+      accentTheme,
+    });
+  }
+
+  if (suggestions.length === 0) {
+    return { ok: false, error: 'Failed to parse structured domain suggestions from LLM output.', httpStatus: 502 };
+  }
+
+  return { ok: true, suggestions };
+}
+
 export async function handleAiChat(
   body: unknown,
   env?: DomainApiEnv

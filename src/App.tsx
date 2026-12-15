@@ -9,6 +9,7 @@ import { InstantSearchTab } from './components/domain-intelligence/InstantSearch
 import { DomainResearchDrawer } from './components/domain-intelligence/DomainResearchDrawer';
 import { DomainResearchPage } from './components/domain-intelligence/DomainResearchPage';
 import { AiNameStudioPage } from './components/domain-intelligence/AiNameStudioPage';
+import { AiSuggestionsPanel } from './components/AiSuggestionsPanel';
 import {
   ProductPageLayout,
   StandalonePlaceholderCard,
@@ -597,6 +598,28 @@ export default function App() {
                 onInspectDomain={(domain) => {
                   setResearchDrawerDomain(domain);
                   setResearchDrawerOpen(true);
+                }}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/ai-suggestions' && (
+            <ProductPageLayout
+              title="AI Domain Suggestions"
+              subtitle="Generate 18 brandable name ideas instantly with Namelix-style style filters, brandability scoring, and 1-click availability checking."
+              categoryLabel="DomainLedger · Brand Generation"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <AiSuggestionsPanel
+                watchlistDomains={watchlist.map((w) => w.domain)}
+                onSelectDomainForSearch={(slug, suggestedTlds) => {
+                  const primaryTld = suggestedTlds[0] || '.com';
+                  const fullDomain = `${slug}${primaryTld}`;
+                  setQueryInput(fullDomain);
+                  runDomainSearch(fullDomain);
+                  navigateTo('/');
                 }}
               />
             </ProductPageLayout>
