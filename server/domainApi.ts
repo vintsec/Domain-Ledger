@@ -1081,9 +1081,205 @@ export async function routeLlmCompletion(
   const { accountId, gatewayId, apiToken, geminiKey } = getEnvConfig(env);
 
   const cloudflareConfigured = Boolean(accountId && gatewayId && apiToken);
-  const cloudflareNotConfigured = !cloudflareConfigured;
 
-  if (cloudflareNotConfigured) {
+  // Step 1 — Direct gemini-3.5-flash-lite
+  if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') {
+    const stepStart = Date.now();
+    try {
+      const text = await callDirectGeminiLastResort('gemini-3.5-flash-lite', req, params, geminiKey);
+      if (text) {
+        const latencyMs = Date.now() - stepStart;
+        attempts.push({
+          provider: 'Google AI Studio',
+          model: 'gemini-3.5-flash-lite',
+          billingTier: 'FREE_TIER',
+          status: 'ok',
+          httpStatus: 200,
+          latencyMs,
+        });
+        lastAiAttempts = [...attempts];
+
+        const logEntry: AiProviderLogEntry = {
+          timestamp: new Date().toISOString(),
+          app: APP_NAME,
+          ok: true,
+          providerName: 'Google AI Studio',
+          routedModel: 'gemini-3.5-flash-lite',
+          billingTier: 'FREE_TIER',
+          creditBurnAlert: false,
+          fallbackStep: 1,
+          cacheStatus: 'BYPASS',
+          latencyMs,
+          logId: null,
+          httpStatus: 200,
+          error: null,
+          attempts: [...attempts],
+        };
+        recordProviderLog(logEntry);
+
+        return {
+          ok: true,
+          taskType: effectiveTaskType,
+          provider: logEntry.providerName,
+          model: logEntry.routedModel,
+          latencyMs,
+          text,
+          attempts,
+          meta: logEntry,
+        };
+      }
+    } catch (err) {
+      const latencyMs = Date.now() - stepStart;
+      const reason = err instanceof Error ? err.message : String(err);
+      attempts.push({
+        provider: 'Google AI Studio',
+        model: 'gemini-3.5-flash-lite',
+        billingTier: 'FREE_TIER',
+        status: reason.slice(0, 180),
+        httpStatus: extractHttpStatus(reason),
+        latencyMs,
+      });
+    }
+  } else {
+    attempts.push({
+      provider: 'Google AI Studio',
+      model: 'gemini-3.5-flash-lite',
+      billingTier: 'FREE_TIER',
+      status: 'Gemini API key not configured',
+      httpStatus: 503,
+      latencyMs: 0,
+    });
+  }
+
+  // Step 2 — Cloudflare AI Gateway (custom/my-auto)
+  if (cloudflareConfigured) {
+    const stepStart = Date.now();
+    try {
+      const urlsToTry = apiToken.startsWith('cfat_')
+        ? [
+            `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/openai/v1/chat/completions`,
+            `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/chat/completions`,
+            `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`
+          ]
+        : [
+            `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`,
+            `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/openai/v1/chat/completions`,
+            `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/chat/completions`
+          ];
+
+      let lastGatewayErr: unknown = null;
+      let result: { data: unknown; headers: Headers } | null = null;
+
+      for (const url of urlsToTry) {
+        try {
+          const isGatewayUrl = url.includes('gateway.ai.cloudflare.com');
+          const headers: Record<string, string> = isGatewayUrl
+            ? {
+                Authorization: `Bearer ${apiToken}`,
+                'cf-aig-authorization': `Bearer ${apiToken}`,
+                'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
+                'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: 'primary-auto' }),
+                'Content-Type': 'application/json',
+                ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
+              }
+            : {
+                Authorization: `Bearer ${apiToken}`,
+                'cf-aig-gateway-id': gatewayId,
+                'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
+                'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: 'primary-auto' }),
+                'Content-Type': 'application/json',
+                ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
+              };
+
+          const body: Record<string, unknown> = {
+            model: isGatewayUrl ? 'openai/gpt-4o' : 'custom/my-auto',
+            messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
+            temperature: params.temperature,
+            ...(params.maxTokens ? { max_tokens: params.maxTokens } : {}),
+            ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
+            ...(routingMode === 'preferred' && !isGatewayUrl
+              ? { options: { routing: { algorithm: 'preferred' } } }
+              : {}),
+          };
+
+          result = await postGatewayJson(url, headers, body, GATEWAY_TIMEOUT_MS);
+          if (result) break;
+        } catch (err) {
+          lastGatewayErr = err;
+        }
+      }
+
+      if (!result) {
+        throw lastGatewayErr || new Error('All Step 2 connection endpoints failed');
+      }
+
+      const text = extractOpenAiContent(result.data);
+      if (!text) {
+        throw new Error('Empty completion text from custom/my-auto');
+      }
+
+      const latencyMs = Date.now() - stepStart;
+      const metaFields = extractGatewayHeaders(
+        result.headers,
+        result.data,
+        'Cloudflare AI Gateway',
+        'custom/my-auto',
+        'FREE_TIER',
+        2,
+        skipCache
+      );
+
+      attempts.push({
+        provider: metaFields.providerName,
+        model: metaFields.routedModel,
+        billingTier: metaFields.billingTier,
+        status: 'ok',
+        httpStatus: 200,
+        latencyMs,
+      });
+      lastAiAttempts = [...attempts];
+
+      const logEntry: AiProviderLogEntry = {
+        timestamp: new Date().toISOString(),
+        app: APP_NAME,
+        ok: true,
+        providerName: metaFields.providerName,
+        routedModel: metaFields.routedModel,
+        billingTier: metaFields.billingTier,
+        creditBurnAlert: metaFields.billingTier === 'TRIAL_CREDITS',
+        fallbackStep: 2,
+        cacheStatus: metaFields.cacheStatus,
+        latencyMs,
+        logId: metaFields.logId,
+        httpStatus: 200,
+        error: null,
+        attempts: [...attempts],
+      };
+      recordProviderLog(logEntry);
+
+      return {
+        ok: true,
+        taskType: effectiveTaskType,
+        provider: logEntry.providerName,
+        model: logEntry.routedModel,
+        latencyMs,
+        text,
+        attempts,
+        meta: logEntry,
+      };
+    } catch (err) {
+      const latencyMs = Date.now() - stepStart;
+      const reason = err instanceof Error ? err.message : String(err);
+      attempts.push({
+        provider: 'Cloudflare AI Gateway (custom/my-auto)',
+        model: 'custom/my-auto',
+        billingTier: 'FREE_TIER',
+        status: reason.slice(0, 180),
+        httpStatus: extractHttpStatus(reason),
+        latencyMs,
+      });
+    }
+  } else {
     attempts.push({
       provider: 'Cloudflare AI Gateway',
       model: 'custom/my-auto',
@@ -1092,82 +1288,44 @@ export async function routeLlmCompletion(
       httpStatus: 503,
       latencyMs: 0,
     });
-  } else {
-    // Step 0: Primary Smart-Routed Pool (custom/my-auto — Free Tier)
-    {
+  }
+
+  // Step 3 — BYOK / Fallback Chain (Groq, NVIDIA NIM, SambaNova, Mistral, Cohere, OpenRouter, etc.)
+  if (cloudflareConfigured) {
+    for (const spec of FALLBACK_PROVIDERS) {
       const stepStart = Date.now();
       try {
-        const urlsToTry = apiToken.startsWith('cfat_')
-          ? [
-              `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/openai/v1/chat/completions`,
-              `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/chat/completions`,
-              `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`
-            ]
-          : [
-              `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`,
-              `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/openai/v1/chat/completions`,
-              `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/chat/completions`
-            ];
+        const url = `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/${spec.pathSuffix}`;
+        const headers: Record<string, string> = {
+          'cf-aig-authorization': `Bearer ${apiToken}`,
+          'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
+          'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: spec.tierMetadata }),
+          'Content-Type': 'application/json',
+          ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
+        };
 
-        let lastGatewayErr: unknown = null;
-        let result: { data: unknown; headers: Headers } | null = null;
+        const body: Record<string, unknown> = {
+          model: spec.model,
+          messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
+          temperature: params.temperature,
+          ...(params.maxTokens ? { max_tokens: params.maxTokens } : {}),
+          ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
+        };
 
-        for (const url of urlsToTry) {
-          try {
-            const isGatewayUrl = url.includes('gateway.ai.cloudflare.com');
-            const headers: Record<string, string> = isGatewayUrl
-              ? {
-                  Authorization: `Bearer ${apiToken}`,
-                  'cf-aig-authorization': `Bearer ${apiToken}`,
-                  'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
-                  'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: 'primary-auto' }),
-                  'Content-Type': 'application/json',
-                  ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
-                }
-              : {
-                  Authorization: `Bearer ${apiToken}`,
-                  'cf-aig-gateway-id': gatewayId,
-                  'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
-                  'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: 'primary-auto' }),
-                  'Content-Type': 'application/json',
-                  ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
-                };
-
-            const body: Record<string, unknown> = {
-              model: isGatewayUrl ? 'openai/gpt-4o' : 'custom/my-auto',
-              messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
-              temperature: params.temperature,
-              ...(params.maxTokens ? { max_tokens: params.maxTokens } : {}),
-              ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
-              ...(routingMode === 'preferred' && !isGatewayUrl
-                ? { options: { routing: { algorithm: 'preferred' } } }
-                : {}),
-            };
-
-            result = await postGatewayJson(url, headers, body, GATEWAY_TIMEOUT_MS);
-            if (result) break;
-          } catch (err) {
-            lastGatewayErr = err;
-          }
-        }
-
-        if (!result) {
-          throw lastGatewayErr || new Error('All Step 0 connection endpoints failed');
-        }
-
+        const result = await postGatewayJson(url, headers, body, GATEWAY_TIMEOUT_MS);
         const text = extractOpenAiContent(result.data);
         if (!text) {
-          throw new Error('Empty completion text from custom/my-auto');
+          throw new Error(`Empty completion text from ${spec.providerName}`);
         }
 
         const latencyMs = Date.now() - stepStart;
         const metaFields = extractGatewayHeaders(
           result.headers,
           result.data,
-          'Cloudflare AI Gateway',
-          'custom/my-auto',
-          'FREE_TIER',
-          0,
+          spec.providerName,
+          spec.model,
+          spec.billingTier,
+          spec.stepNumber + 2,
           skipCache
         );
 
@@ -1213,9 +1371,9 @@ export async function routeLlmCompletion(
         const latencyMs = Date.now() - stepStart;
         const reason = err instanceof Error ? err.message : String(err);
         attempts.push({
-          provider: 'Cloudflare AI Gateway (custom/my-auto)',
-          model: 'custom/my-auto',
-          billingTier: 'FREE_TIER',
+          provider: spec.providerName,
+          model: spec.model,
+          billingTier: spec.billingTier,
           status: reason.slice(0, 180),
           httpStatus: extractHttpStatus(reason),
           latencyMs,
@@ -1224,111 +1382,16 @@ export async function routeLlmCompletion(
     }
   }
 
-  // Steps 1–3: Configured Fallback Chain (NVIDIA, SambaNova, Groq)
-  for (const spec of FALLBACK_PROVIDERS) {
+  // Step 4 — Default / Last-Resort Fallback (Gemini 1.5 Flash / other models)
+  if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') {
     const stepStart = Date.now();
     try {
-      const url = `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(accountId)}/${encodeURIComponent(gatewayId)}/${spec.pathSuffix}`;
-      const headers: Record<string, string> = {
-        'cf-aig-authorization': `Bearer ${apiToken}`,
-        'cf-aig-request-timeout': String(GATEWAY_TIMEOUT_MS),
-        'cf-aig-metadata': JSON.stringify({ app: APP_NAME, tier: spec.tierMetadata }),
-        'Content-Type': 'application/json',
-        ...(skipCache ? { 'cf-aig-skip-cache': 'true' } : {}),
-      };
-
-      const body: Record<string, unknown> = {
-        model: spec.model,
-        messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
-        temperature: params.temperature,
-        ...(params.maxTokens ? { max_tokens: params.maxTokens } : {}),
-        ...(req.responseFormat ? { response_format: req.responseFormat } : {}),
-      };
-
-      const result = await postGatewayJson(url, headers, body, GATEWAY_TIMEOUT_MS);
-      const text = extractOpenAiContent(result.data);
-      if (!text) {
-        throw new Error(`Empty completion text from ${spec.providerName}`);
-      }
-
-      const latencyMs = Date.now() - stepStart;
-      const metaFields = extractGatewayHeaders(
-        result.headers,
-        result.data,
-        spec.providerName,
-        spec.model,
-        spec.billingTier,
-        spec.stepNumber,
-        skipCache
-      );
-
-      attempts.push({
-        provider: metaFields.providerName,
-        model: metaFields.routedModel,
-        billingTier: metaFields.billingTier,
-        status: 'ok',
-        httpStatus: 200,
-        latencyMs,
-      });
-      lastAiAttempts = [...attempts];
-
-      const logEntry: AiProviderLogEntry = {
-        timestamp: new Date().toISOString(),
-        app: APP_NAME,
-        ok: true,
-        providerName: metaFields.providerName,
-        routedModel: metaFields.routedModel,
-        billingTier: metaFields.billingTier,
-        creditBurnAlert: metaFields.billingTier === 'TRIAL_CREDITS',
-        fallbackStep: metaFields.fallbackStep,
-        cacheStatus: metaFields.cacheStatus,
-        latencyMs,
-        logId: metaFields.logId,
-        httpStatus: 200,
-        error: null,
-        attempts: [...attempts],
-      };
-      recordProviderLog(logEntry);
-
-      return {
-        ok: true,
-        taskType: effectiveTaskType,
-        provider: logEntry.providerName,
-        model: logEntry.routedModel,
-        latencyMs,
-        text,
-        attempts,
-        meta: logEntry,
-      };
-    } catch (err) {
-      const latencyMs = Date.now() - stepStart;
-      const reason = err instanceof Error ? err.message : String(err);
-      attempts.push({
-        provider: spec.providerName,
-        model: spec.model,
-        billingTier: spec.billingTier,
-        status: reason.slice(0, 180),
-        httpStatus: extractHttpStatus(reason),
-        latencyMs,
-      });
-    }
-  }
-
-  // Last Resort: Direct Google Gemini API via Web fetch
-  if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') {
-    const geminiModels =
-      effectiveTaskType === 'fast_summary'
-        ? ['gemini-3.5-flash-lite', 'gemini-1.5-flash']
-        : ['gemini-1.5-flash', 'gemini-3.5-flash-lite'];
-    for (const model of geminiModels) {
-      const stepStart = Date.now();
-      try {
-        const text = await callDirectGeminiLastResort(model, req, params, geminiKey);
+      const text = await callDirectGeminiLastResort('gemini-1.5-flash', req, params, geminiKey);
+      if (text) {
         const latencyMs = Date.now() - stepStart;
-
         attempts.push({
           provider: 'Google AI Studio (Last Resort)',
-          model,
+          model: 'gemini-1.5-flash',
           billingTier: 'FREE_TIER',
           status: 'ok',
           httpStatus: 200,
@@ -1341,16 +1404,15 @@ export async function routeLlmCompletion(
           app: APP_NAME,
           ok: true,
           providerName: 'Google AI Studio',
-          routedModel: model,
+          routedModel: 'gemini-1.5-flash',
           billingTier: 'FREE_TIER',
           creditBurnAlert: false,
-          fallbackStep: cloudflareNotConfigured ? 1 : FALLBACK_PROVIDERS.length + 1,
+          fallbackStep: 12,
           cacheStatus: 'BYPASS',
           latencyMs,
           logId: null,
           httpStatus: 200,
           error: null,
-          ...(cloudflareNotConfigured ? { cloudflareNotConfigured: true } : {}),
           attempts: [...attempts],
         };
         recordProviderLog(logEntry);
@@ -1365,18 +1427,18 @@ export async function routeLlmCompletion(
           attempts,
           meta: logEntry,
         };
-      } catch (err) {
-        const latencyMs = Date.now() - stepStart;
-        const reason = err instanceof Error ? err.message : String(err);
-        attempts.push({
-          provider: 'Google AI Studio (Last Resort)',
-          model,
-          billingTier: 'FREE_TIER',
-          status: reason.slice(0, 180),
-          httpStatus: extractHttpStatus(reason),
-          latencyMs,
-        });
       }
+    } catch (err) {
+      const latencyMs = Date.now() - stepStart;
+      const reason = err instanceof Error ? err.message : String(err);
+      attempts.push({
+        provider: 'Google AI Studio (Last Resort)',
+        model: 'gemini-1.5-flash',
+        billingTier: 'FREE_TIER',
+        status: reason.slice(0, 180),
+        httpStatus: extractHttpStatus(reason),
+        latencyMs,
+      });
     }
   }
 
@@ -1406,7 +1468,6 @@ export async function routeLlmCompletion(
     logId: null,
     httpStatus: failureStatus,
     error: failureReason,
-    ...(cloudflareNotConfigured ? { cloudflareNotConfigured: true } : {}),
     attempts: [...attempts],
   };
   recordProviderLog(failureLog);
@@ -2403,7 +2464,7 @@ export async function handleBulkCheckDomain(
   const cleanedDomains: Array<{ domain: string; tld: string }> = [];
   const seen = new Set<string>();
 
-  for (const raw of list.slice(0, 500)) {
+  for (const raw of list.slice(0, 100)) {
     const trimmed = raw.trim().toLowerCase()
       .replace(/^https?:\/\//, '')
       .replace(/^www\./, '')

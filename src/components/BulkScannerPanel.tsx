@@ -40,7 +40,7 @@ export const BulkScannerPanel: React.FC<BulkScannerPanelProps> = ({
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 
-  const domainCount = Math.min(500, rawLines.length);
+  const domainCount = Math.min(100, rawLines.length);
 
   const handleClear = () => {
     setInputContent('');
@@ -128,7 +128,7 @@ export const BulkScannerPanel: React.FC<BulkScannerPanelProps> = ({
             Bulk Domain Availability Scanner
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-            Paste a list of up to 500 domain names or keywords separated by newlines, commas, or spaces. Check live RDAP availability and perform direct click-to-search verification instantly.
+            Paste a list of up to 100 domain names or keywords separated by newlines, commas, or spaces. Check live RDAP availability and perform direct click-to-search verification instantly.
           </p>
         </div>
 
@@ -136,7 +136,7 @@ export const BulkScannerPanel: React.FC<BulkScannerPanelProps> = ({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Domains or Keywords List ({domainCount} / 500 loaded)
+                Domains or Keywords List ({domainCount} / 100 loaded)
               </label>
               <div className="flex items-center gap-3">
                 <button
