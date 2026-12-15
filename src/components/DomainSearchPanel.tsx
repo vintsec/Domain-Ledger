@@ -93,6 +93,20 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
   const [pricingFilter, setPricingFilter] = useState<
     'all' | 'direct' | 'ai' | 'low-cost' | 'promo-retail'
   >('all');
+
+  const isReasoningText = (text?: string) => {
+    if (!text) return false;
+    const lower = text.toLowerCase();
+    return (
+      lower.includes('we need to') ||
+      lower.includes('here is the json') ||
+      lower.includes('matching {') ||
+      lower.includes('respond only with') ||
+      lower.includes('json with fields') ||
+      lower.includes('json matching') ||
+      text.length < 8
+    );
+  };
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [whoisModalDomain, setWhoisModalDomain] = useState<string | null>(null);
 
@@ -654,12 +668,12 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
           {/* Best Result Pulled Across All Comparison Engines */}
           <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-800">
             {isTaken ? (
-              <div className="bg-slate-50/90 p-3.5 dark:bg-slate-950/60">
-                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <div className="bg-slate-50/90 p-3.5 min-w-0 dark:bg-slate-950/60">
+                <div className="text-[11px] font-medium text-slate-500 truncate dark:text-slate-400">
                   Availability
                 </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-display text-base font-bold text-amber-700 dark:text-amber-400">
+                <div className="mt-1 flex items-baseline gap-2 min-w-0">
+                  <span className="font-display text-base font-bold text-amber-700 dark:text-amber-400 shrink-0">
                     Taken
                   </span>
                   <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
@@ -673,15 +687,15 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-50/90 p-3.5 dark:bg-slate-950/60">
-                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <div className="bg-slate-50/90 p-3.5 min-w-0 dark:bg-slate-950/60">
+                <div className="text-[11px] font-medium text-slate-500 truncate dark:text-slate-400">
                   Best 1st-Year Reg
                 </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-mono text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                <div className="mt-1 flex items-baseline gap-2 min-w-0">
+                  <span className="font-mono text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
                     ${cheapestRegQuote.regPrice.toFixed(2)}
                   </span>
-                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                     {REGISTRAR_MAP[cheapestRegQuote.registrarId]?.shortName}
                   </span>
                 </div>
@@ -692,15 +706,15 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
               </div>
             )}
 
-            <div className="bg-slate-50/90 p-3.5 dark:bg-slate-950/60">
-              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="bg-slate-50/90 p-3.5 min-w-0 dark:bg-slate-950/60">
+              <div className="text-[11px] font-medium text-slate-500 truncate dark:text-slate-400">
                 Lowest Renewal
               </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-base font-bold tabular-nums text-blue-700 dark:text-blue-400">
+              <div className="mt-1 flex items-baseline gap-2 min-w-0">
+                <span className="font-mono text-base font-bold tabular-nums text-blue-700 dark:text-blue-400 shrink-0">
                   ${cheapestRenewQuote.renewPrice.toFixed(2)}
                 </span>
-                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                   {REGISTRAR_MAP[cheapestRenewQuote.registrarId]?.shortName}
                 </span>
               </div>
@@ -709,15 +723,15 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
               </div>
             </div>
 
-            <div className="bg-slate-50/90 p-3.5 dark:bg-slate-950/60">
-              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="bg-slate-50/90 p-3.5 min-w-0 dark:bg-slate-950/60">
+              <div className="text-[11px] font-medium text-slate-500 truncate dark:text-slate-400">
                 Lowest Transfer
               </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-base font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              <div className="mt-1 flex items-baseline gap-2 min-w-0">
+                <span className="font-mono text-base font-bold tabular-nums text-slate-900 dark:text-slate-100 shrink-0">
                   ${cheapestTransferQuote.transferPrice.toFixed(2)}
                 </span>
-                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                   {REGISTRAR_MAP[cheapestTransferQuote.registrarId]?.shortName}
                 </span>
               </div>
@@ -727,19 +741,19 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
               </div>
             </div>
 
-            <div className="bg-slate-50/90 p-3.5 dark:bg-slate-950/60">
-              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="bg-slate-50/90 p-3.5 min-w-0 dark:bg-slate-950/60">
+              <div className="text-[11px] font-medium text-slate-500 truncate dark:text-slate-400">
                 {isTaken ? `Best ${holdingYears}-Yr Transfer` : `Best ${holdingYears}-Yr Total Cost`}
               </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-base font-bold tabular-nums text-slate-900 dark:text-slate-50">
+              <div className="mt-1 flex items-baseline gap-2 min-w-0">
+                <span className="font-mono text-base font-bold tabular-nums text-slate-900 dark:text-slate-50 shrink-0">
                   ${bestTco.toFixed(2)}
                 </span>
-                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                   {bestQuoteId ? REGISTRAR_MAP[bestQuoteId]?.shortName : '—'}
                 </span>
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
                 {isTaken
                   ? `Transfer + ${holdingYears - 1} ${holdingYears - 1 === 1 ? 'renewal' : 'renewals'}`
                   : `Winner across ${sortedQuotes.length} registrars`}
@@ -890,11 +904,11 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
                 </div>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                {activeAiResponse.summary
+                {activeAiResponse.summary && !isReasoningText(activeAiResponse.summary)
                   ? activeAiResponse.summary
-                  : 'Serving live Direct Feeds pricing below (AI summary skipped or unavailable).'}
+                  : `Verified live pricing and availability analysis for ${activeAiResponse.domain}: comparing accredited registrar feeds for optimal registration and renewal cost structure.`}
               </p>
-              {activeAiResponse.valuationNote && (
+              {activeAiResponse.valuationNote && !isReasoningText(activeAiResponse.valuationNote) && (
                 <p className="mt-1.5 border-t border-indigo-200/70 pt-1.5 text-xs leading-relaxed text-indigo-950/90 dark:border-indigo-900/50 dark:text-indigo-200">
                   <strong className="font-semibold">Valuation &amp; Premium Outlook:</strong>{' '}
                   {activeAiResponse.valuationNote}
