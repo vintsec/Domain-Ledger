@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronDown,
   Clock,
+  Compass,
   Globe,
   Grid2x2,
   Layers,
@@ -28,7 +29,8 @@ export type ProductRoutePath =
   | '/premium-domains'
   | '/expired-domains'
   | '/domain-research'
-  | '/market-demand';
+  | '/market-demand'
+  | '/how-it-works';
 
 export type AppRoutePath = '/' | ProductRoutePath;
 
@@ -62,6 +64,15 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
     iconBgClass:
       'border-blue-200/80 bg-blue-50 text-blue-600 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-400',
     icon: <Globe className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    path: '/how-it-works',
+    column: 'left',
+    title: 'How It Works',
+    subtitle: 'Discover, scan, compare & verify domains',
+    iconBgClass:
+      'border-indigo-200/80 bg-indigo-50 text-indigo-600 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-400',
+    icon: <Compass className="h-4 w-4" aria-hidden="true" />,
   },
   // Right Column (Specialized Intelligence Tools)
   {
@@ -98,6 +109,7 @@ export const VALID_PRODUCT_PATHS = new Set<string>([
   '/expired-domains',
   '/domain-research',
   '/market-demand',
+  '/how-it-works',
 ]);
 
 const FOOTER_REGISTRARS = ['Spaceship', 'Namecheap', 'Dynadot', 'GoDaddy'] as const;

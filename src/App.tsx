@@ -12,6 +12,7 @@ import { AiNameStudioPage } from './components/domain-intelligence/AiNameStudioP
 import { AiSuggestionsPanel } from './components/AiSuggestionsPanel';
 import { AiDomainFinderPanel } from './components/AiDomainFinderPanel';
 import { BulkScannerPanel } from './components/BulkScannerPanel';
+import { HowItWorksPanel } from './components/HowItWorksPanel';
 import {
   ProductPageLayout,
   StandalonePlaceholderCard,
@@ -661,6 +662,22 @@ export default function App() {
                   runDomainSearch(domain);
                   navigateTo('/');
                 }}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/how-it-works' && (
+            <ProductPageLayout
+              title="How It Works"
+              subtitle="Discover, scan, compare and save domains using live RDAP checks, multi-registrar pricing, and AI intelligence."
+              categoryLabel="DomainLedger · Guide"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <HowItWorksPanel
+                onNavigateRoute={(path) => navigateTo(path as any)}
+                onNavigateHome={() => navigateTo('/')}
               />
             </ProductPageLayout>
           )}
