@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import {
   handleAiChat,
+  handleAiDomainFinder,
   handleAiDomainSuggestions,
   handleAiHealth,
   handleAiLivePrices,
@@ -51,6 +52,16 @@ app.post('/api/ai-suggestions', async (req, res) => {
     res.status(result.httpStatus || (result.ok ? 200 : 502)).json(result);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unable to generate AI domain suggestions.';
+    res.status(500).json({ ok: false, error: msg, httpStatus: 500 });
+  }
+});
+
+app.post('/api/ai-domain-finder', async (req, res) => {
+  try {
+    const result = await handleAiDomainFinder(req.body);
+    res.status(result.httpStatus || (result.ok ? 200 : 502)).json(result);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Unable to complete AI domain finder request.';
     res.status(500).json({ ok: false, error: msg, httpStatus: 500 });
   }
 });

@@ -378,7 +378,7 @@ export const AiSuggestionsPanel: React.FC<AiSuggestionsPanelProps> = ({
                 {/* Bottom TLD Preview Pills & Action */}
                 <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex flex-wrap items-center justify-center gap-1.5">
-                    {item.suggestedTlds.map((tld) => (
+                    {item.suggestedTlds.map((tld: string) => (
                       <span
                         key={tld}
                         className="rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[11px] font-mono font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"

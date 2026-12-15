@@ -97,3 +97,23 @@ export interface WatchlistItem {
   lastExpiresAt?: string;
   addedAt: string;
 }
+
+export interface AiSuggestionItem {
+  name: string;
+  slug: string;
+  styleTag: string;
+  tagline: string;
+  brandabilityScore: number;
+  suggestedTlds: string[];
+  accentTheme: 'emerald' | 'indigo' | 'amber' | 'cyan' | 'rose' | 'violet';
+}
+
+export interface AiDomainFinderItem {
+  domain: string;
+  slug: string;
+  tld: string;
+  rationale: string;
+  brandabilityScore: number;
+  styleTag: string;
+  accentTheme: 'emerald' | 'indigo' | 'amber' | 'cyan' | 'rose' | 'violet';
+}

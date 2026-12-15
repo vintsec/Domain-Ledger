@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronDown,
   Clock,
+  Globe,
   Grid2x2,
   Layers,
   Microscope,
@@ -21,6 +22,7 @@ export type ProductRoutePath =
   | '/watchlist'
   | '/ai-name-studio'
   | '/ai-suggestions'
+  | '/ai-domain-finder'
   | '/bulk-scanner'
   | '/domain-extensions'
   | '/premium-domains'
@@ -96,6 +98,15 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
     iconBgClass:
       'border-purple-200/80 bg-purple-50 text-purple-600 dark:border-purple-900/60 dark:bg-purple-950/60 dark:text-purple-400',
     icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    path: '/ai-domain-finder',
+    column: 'left',
+    title: 'AI Domain Finder',
+    subtitle: 'Submit business ideas for AI semantic search',
+    iconBgClass:
+      'border-blue-200/80 bg-blue-50 text-blue-600 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-400',
+    icon: <Globe className="h-4 w-4" aria-hidden="true" />,
   },
   {
     path: '/bulk-scanner',

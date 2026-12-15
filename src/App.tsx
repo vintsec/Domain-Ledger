@@ -10,6 +10,7 @@ import { DomainResearchDrawer } from './components/domain-intelligence/DomainRes
 import { DomainResearchPage } from './components/domain-intelligence/DomainResearchPage';
 import { AiNameStudioPage } from './components/domain-intelligence/AiNameStudioPage';
 import { AiSuggestionsPanel } from './components/AiSuggestionsPanel';
+import { AiDomainFinderPanel } from './components/AiDomainFinderPanel';
 import {
   ProductPageLayout,
   StandalonePlaceholderCard,
@@ -619,6 +620,25 @@ export default function App() {
                   const fullDomain = `${slug}${primaryTld}`;
                   setQueryInput(fullDomain);
                   runDomainSearch(fullDomain);
+                  navigateTo('/');
+                }}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/ai-domain-finder' && (
+            <ProductPageLayout
+              title="AI Domain Finder"
+              subtitle="Submit business ideas or project descriptions for AI semantic search and instant multi-TLD availability routing."
+              categoryLabel="DomainLedger · Semantic Discovery"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <AiDomainFinderPanel
+                onSelectDomainForSearch={(domain) => {
+                  setQueryInput(domain);
+                  runDomainSearch(domain);
                   navigateTo('/');
                 }}
               />
