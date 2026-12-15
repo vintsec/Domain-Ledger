@@ -41,7 +41,7 @@ export const HowItWorksPanel: React.FC<HowItWorksPanelProps> = ({
             Find, Verify &amp; Compare Domains Without Registrar Friction.
           </h1>
           <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            DomainLedger unifies AI semantic brand discovery, 100-domain batch scanning, live registry RDAP/DoH checks, and multi-registrar pricing comparison into a lightning-fast, stateless web workstation with zero signup barriers.
+            TLDCheap unifies AI semantic brand discovery, 100-domain batch scanning, live registry RDAP/DoH checks, and multi-registrar pricing comparison into a lightning-fast, stateless web workstation with zero signup barriers.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-4">
@@ -197,11 +197,11 @@ export const HowItWorksPanel: React.FC<HowItWorksPanelProps> = ({
         </div>
       </div>
 
-      {/* 3. Why DomainLedger vs. Traditional Tools (4 Pain-Point Solution Cards) */}
+      {/* 3. Why TLDCheap vs. Traditional Tools (4 Pain-Point Solution Cards) */}
       <div className="space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-            Why DomainLedger vs. Traditional Tools
+            Why TLDCheap vs. Traditional Tools
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             Built by developers and domain investors to eliminate the friction, hidden fees, and latency of legacy lookup sites.
@@ -250,7 +250,7 @@ export const HowItWorksPanel: React.FC<HowItWorksPanelProps> = ({
               </h3>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Many registrars show names available only to surprise you at checkout. DomainLedger queries authoritive IANA RDAP bootstrap servers and Google DNS-over-HTTPS (DoH) live, backed by full WHOIS/RDAP modal inspections.
+              Many registrars show names available only to surprise you at checkout. TLDCheap queries authoritive IANA RDAP bootstrap servers and Google DNS-over-HTTPS (DoH) live, backed by full WHOIS/RDAP modal inspections.
             </p>
           </div>
 

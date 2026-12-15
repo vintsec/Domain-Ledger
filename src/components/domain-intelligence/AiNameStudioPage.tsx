@@ -188,7 +188,7 @@ export const AiNameStudioPage: React.FC<AiNameStudioPageProps> = ({
         setAiMeta(
           data?.aiMeta ?? {
             timestamp: new Date().toISOString(),
-            app: 'DomainLedger',
+            app: 'TLDCheap',
             ok: false,
             providerName: errProvider,
             routedModel: data?.model || 'custom/my-auto',

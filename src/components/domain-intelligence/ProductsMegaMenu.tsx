@@ -303,7 +303,7 @@ export const ProductsMegaMenu: React.FC<ProductsMegaMenuProps> = ({
         <div
           id="products-mega-menu-panel"
           role="menu"
-          aria-label="DomainLedger Products"
+          aria-label="TLDCheap Products"
           className="absolute left-1/2 z-50 mt-3 w-[640px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
         >
           {/* 2-Column Tool Grid */}

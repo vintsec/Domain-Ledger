@@ -448,7 +448,7 @@ export default function App() {
             <ProductPageLayout
               title="Domain Search"
               subtitle="Type any brand or keyword to check live RDAP/WHOIS availability across TLDs, compare registrar rates, and add winners to your ledger."
-              categoryLabel="DomainLedger · Live Availability"
+              categoryLabel="TLDCheap · Live Availability"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -472,7 +472,7 @@ export default function App() {
             <ProductPageLayout
               title="Domain Extensions"
               subtitle="Customize and compare .com, .ai, .io, .app, .dev, and niche extensions side by side with instant availability and renewal estimates."
-              categoryLabel="DomainLedger · Multi-TLD Matrix"
+              categoryLabel="TLDCheap · Multi-TLD Matrix"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -496,7 +496,7 @@ export default function App() {
             <ProductPageLayout
               title="TLD Directory"
               subtitle="Browse 42+ domain extensions and compare first-year registration, renewal, and transfer pricing across top registrars."
-              categoryLabel="DomainLedger · Pricing Directory"
+              categoryLabel="TLDCheap · Pricing Directory"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -521,7 +521,7 @@ export default function App() {
             <ProductPageLayout
               title="Price History"
               subtitle="Track 2018–2026 wholesale, registration, and renewal cost trends across major domain registries."
-              categoryLabel="DomainLedger · Historical Analytics"
+              categoryLabel="TLDCheap · Historical Analytics"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -537,7 +537,7 @@ export default function App() {
             <ProductPageLayout
               title="Watchlist & Ledger"
               subtitle="Monitor saved domains, re-check live RDAP availability, and track renewal price targets across your portfolio."
-              categoryLabel="DomainLedger · Portfolio Tracker"
+              categoryLabel="TLDCheap · Portfolio Tracker"
               watchlistCount={watchlist.length}
               hideWatchlistShortcut
               onNavigateHome={() => navigateTo('/')}
@@ -574,7 +574,7 @@ export default function App() {
             <ProductPageLayout
               title="Domain Research"
               subtitle="Inspect live RDAP and WHOIS records, registration age, nameservers, and external brand safety archives."
-              categoryLabel="DomainLedger · Due Diligence"
+              categoryLabel="TLDCheap · Due Diligence"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -590,7 +590,7 @@ export default function App() {
             <ProductPageLayout
               title="AI Name Studio"
               subtitle="Generate brandable domain candidates, evaluate brandability, and compare TLD strategies via Cloudflare AI Gateway."
-              categoryLabel="DomainLedger · Brand Discovery"
+              categoryLabel="TLDCheap · Brand Discovery"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -610,7 +610,7 @@ export default function App() {
             <ProductPageLayout
               title="AI Domain Suggestions"
               subtitle="Generate 18 brandable name ideas instantly with Namelix-style style filters, brandability scoring, and 1-click availability checking."
-              categoryLabel="DomainLedger · Brand Generation"
+              categoryLabel="TLDCheap · Brand Generation"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -632,7 +632,7 @@ export default function App() {
             <ProductPageLayout
               title="AI Domain Finder"
               subtitle="Submit business ideas or project descriptions for AI semantic search and instant multi-TLD availability routing."
-              categoryLabel="DomainLedger · Semantic Discovery"
+              categoryLabel="TLDCheap · Semantic Discovery"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -651,7 +651,7 @@ export default function App() {
             <ProductPageLayout
               title="Bulk Scanner"
               subtitle="Paste a list or upload a CSV to check availability, 5-year renewal TCO, and registrar pricing in bulk."
-              categoryLabel="DomainLedger · Batch Processing"
+              categoryLabel="TLDCheap · Batch Processing"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -670,7 +670,7 @@ export default function App() {
             <ProductPageLayout
               title="How It Works"
               subtitle="Discover, scan, compare and save domains using live RDAP checks, multi-registrar pricing, and AI intelligence."
-              categoryLabel="DomainLedger · Guide"
+              categoryLabel="TLDCheap · Guide"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -686,7 +686,7 @@ export default function App() {
             <ProductPageLayout
               title="Premium Domains"
               subtitle="Browse buy-now aftermarket inventory, brokerage listings, and valuation multiples across top marketplaces."
-              categoryLabel="DomainLedger · Aftermarket"
+              categoryLabel="TLDCheap · Aftermarket"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -704,7 +704,7 @@ export default function App() {
             <ProductPageLayout
               title="Expired Domains"
               subtitle="Monitor pending-delete drop lists, backorder windows, and auction closing schedules."
-              categoryLabel="DomainLedger · Expiring Radar"
+              categoryLabel="TLDCheap · Expiring Radar"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -722,7 +722,7 @@ export default function App() {
             <ProductPageLayout
               title="Market Demand (DotDB)"
               subtitle="Check exact-match keyword saturation across registered TLDs and active live websites before buying."
-              categoryLabel="DomainLedger · Demand Intelligence"
+              categoryLabel="TLDCheap · Demand Intelligence"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
@@ -836,7 +836,7 @@ export default function App() {
 
       <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:text-slate-400">
-          <span>DomainLedger · Registrar Pricing &amp; Historical Cost Intelligence</span>
+          <span>TLDCheap · Registrar Pricing &amp; Historical Cost Intelligence</span>
           <span>Live availability checked via IANA RDAP &amp; Authoritative WHOIS</span>
         </div>
       </footer>

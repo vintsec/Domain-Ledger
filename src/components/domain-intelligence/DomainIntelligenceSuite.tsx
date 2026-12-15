@@ -109,7 +109,7 @@ export const DomainIntelligenceSuite: React.FC<DomainIntelligenceSuiteProps> = (
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition-colors hover:text-slate-900 whitespace-nowrap shrink-0 dark:text-slate-400 dark:hover:text-slate-100"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to DomainLedger</span>
+            <span>Back to TLDCheap</span>
           </button>
         ) : (
           <span />

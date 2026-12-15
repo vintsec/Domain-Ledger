@@ -67,7 +67,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           }}
           className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 dark:text-slate-50"
         >
-          DomainLedger
+          <span className="font-bold">TLD</span><span className="font-normal">Cheap</span>
         </a>
 
         <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
