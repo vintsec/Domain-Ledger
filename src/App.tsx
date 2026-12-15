@@ -11,6 +11,7 @@ import { DomainResearchPage } from './components/domain-intelligence/DomainResea
 import { AiNameStudioPage } from './components/domain-intelligence/AiNameStudioPage';
 import { AiSuggestionsPanel } from './components/AiSuggestionsPanel';
 import { AiDomainFinderPanel } from './components/AiDomainFinderPanel';
+import { BulkScannerPanel } from './components/BulkScannerPanel';
 import {
   ProductPageLayout,
   StandalonePlaceholderCard,
@@ -654,11 +655,12 @@ export default function App() {
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
             >
-              <StandalonePlaceholderCard
-                icon={<Layers className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
-                title="Bulk Domain Scanner"
-                description="Scan up to 100 domains at once via RDAP/WHOIS, compare multi-year renewal costs across registrars, export clean CSVs, and batch-add domains to your ledger."
-                onNavigateProduct={navigateTo}
+              <BulkScannerPanel
+                onSelectDomainForSearch={(domain) => {
+                  setQueryInput(domain);
+                  runDomainSearch(domain);
+                  navigateTo('/');
+                }}
               />
             </ProductPageLayout>
           )}

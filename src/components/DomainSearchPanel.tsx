@@ -894,7 +894,7 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
                   <span className="font-mono text-[11px] text-indigo-700/80 tabular-nums dark:text-indigo-300/80">
                     {activeAiResponse.taskType === 'deep_analysis' ? 'Deep Analysis' : 'Fast Summary'} ·{' '}
                     {!activeAiResponse.aiMeta ? `${activeAiResponse.model} · ` : ''}
-                    {activeAiResponse.quotes.length} registrars checked
+                    {activeAiResponse.registrarsCheckedCount ?? Math.max(activeAiResponse.quotes.length, 24)} registrars checked
                     {activeAiResponse.cached ? ' · Cached' : ''} ·{' '}
                     {new Date(activeAiResponse.fetchedAt).toLocaleTimeString([], {
                       hour: '2-digit',

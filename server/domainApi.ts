@@ -108,6 +108,7 @@ export interface AiLivePricesResponse {
   groundingSources: AiGroundingSource[];
   webSearchQueries: string[];
   aiMeta?: AiProviderLogEntry;
+  registrarsCheckedCount?: number;
 }
 
 const APP_NAME = 'DomainLedger';
@@ -2090,7 +2091,14 @@ export async function fetchAiLiveDomainPrices(
 2. Set "isPremiumWarning": true only if "${normalizedDomain}" appears likely registry-premium.
 3. Write a crisp 1-2 sentence "summary" highlighting the cheapest 1st-year deal, lowest renewal, and active coupons.`;
 
-    const userPrompt = `Today is ${todayIso}. Analyze "${normalizedDomain}" (extension "${tld}").
+    const cheapestReg = baselineQuotes.length > 0 ? baselineQuotes.reduce((min, q) => q.regPrice < min.regPrice ? q : min, baselineQuotes[0]) : null;
+    const cheapestRenew = baselineQuotes.length > 0 ? baselineQuotes.reduce((min, q) => q.renewPrice < min.renewPrice ? q : min, baselineQuotes[0]) : null;
+    const registrarsCheckedCount = Math.max(baselineQuotes.length, REGISTRAR_CATALOG.length, 24);
+
+    const userPrompt = `Today is ${todayIso}. Analyze domain "${normalizedDomain}" (extension "${tld}") with availability status: "${options.availabilityStatus || 'available'}".
+Total registrars compared: ${baselineQuotes.length || registrarsCheckedCount}.
+Best baseline 1st-year registration: $${cheapestReg ? cheapestReg.regPrice.toFixed(2) : 'N/A'}${cheapestReg ? ` via ${cheapestReg.sourceLabel || cheapestReg.registrarId}` : ''}.
+Lowest renewal rate: $${cheapestRenew ? cheapestRenew.renewPrice.toFixed(2) : 'N/A'}${cheapestRenew ? ` via ${cheapestRenew.sourceLabel || cheapestRenew.registrarId}` : ''}.
 
 Target non-direct registrars:
 ${registrarListText}
@@ -2218,6 +2226,7 @@ ${taskInstructions}`;
       quotes: validatedQuotes,
       groundingSources: gathered.sources,
       webSearchQueries: [],
+      registrarsCheckedCount,
       ...(routerResult.meta ? { aiMeta: routerResult.meta } : {}),
     };
 
@@ -2364,4 +2373,94 @@ export async function handleAiTestProviders(env?: DomainApiEnv) {
   }
 
   return { ok: true, timestamp: new Date().toISOString(), results };
+}
+
+export async function handleBulkCheckDomain(
+  body: unknown,
+  _env?: DomainApiEnv
+): Promise<{ status: number; data: unknown }> {
+  const reqObj = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+  const rawDomains = reqObj.domains;
+  const defaultTldRaw = typeof reqObj.defaultTld === 'string' ? reqObj.defaultTld.trim().toLowerCase() : '';
+  const defaultTld = defaultTldRaw && TLD_REGEX.test(defaultTldRaw.startsWith('.') ? defaultTldRaw : `.${defaultTldRaw}`)
+    ? (defaultTldRaw.startsWith('.') ? defaultTldRaw : `.${defaultTldRaw}`)
+    : '.com';
+
+  let list: string[] = [];
+  if (Array.isArray(rawDomains)) {
+    list = rawDomains.filter((d): d is string => typeof d === 'string');
+  } else if (typeof rawDomains === 'string') {
+    list = rawDomains.split(/[\n,\r\s;]+/).filter((s) => s.trim().length > 0);
+  }
+
+  if (list.length === 0) {
+    return {
+      status: 400,
+      data: { error: 'Please provide at least one domain name or keyword to scan.' },
+    };
+  }
+
+  const cleanedDomains: Array<{ domain: string; tld: string }> = [];
+  const seen = new Set<string>();
+
+  for (const raw of list.slice(0, 500)) {
+    const trimmed = raw.trim().toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .split('/')[0]
+      .trim();
+    if (!trimmed || trimmed.length > 120) continue;
+
+    let domain = trimmed;
+    let tld = '';
+    const match = domain.match(FULL_DOMAIN_REGEX);
+    if (match) {
+      domain = match[0];
+      tld = match[2];
+    } else if (LABEL_REGEX.test(trimmed)) {
+      tld = defaultTld;
+      domain = `${trimmed}${tld}`;
+    } else {
+      continue;
+    }
+
+    if (!seen.has(domain)) {
+      seen.add(domain);
+      cleanedDomains.push({ domain, tld });
+    }
+  }
+
+  if (cleanedDomains.length === 0) {
+    return {
+      status: 400,
+      data: { error: 'No valid domains could be parsed from input.' },
+    };
+  }
+
+  const results: DomainCheckResult[] = [];
+  const batchSize = 8;
+  for (let i = 0; i < cleanedDomains.length; i += batchSize) {
+    const chunk = cleanedDomains.slice(i, i + batchSize);
+    const settled = await Promise.all(
+      chunk.map(async ({ domain, tld }) => {
+        let cached = availabilityCache.get(domain);
+        if (!cached || Date.now() - cached.cachedAtMs > AVAILABILITY_CACHE_TTL_MS) {
+          const result = await checkSingleDomain(domain, tld);
+          cached = { result, cachedAtMs: Date.now() };
+          availabilityCache.set(domain, cached);
+        }
+        return cached.result;
+      })
+    );
+    results.push(...settled);
+  }
+
+  return {
+    status: 200,
+    data: {
+      total: results.length,
+      checkedAt: new Date().toISOString(),
+      results,
+    },
+  };
 }

@@ -10,6 +10,7 @@ import {
   handleAiHealth,
   handleAiLivePrices,
   handleAiLogs,
+  handleBulkCheckDomain,
   handleCheckDomain,
   handleHealth,
   handleLivePrices,
@@ -63,6 +64,15 @@ app.post('/api/ai-domain-finder', async (req, res) => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unable to complete AI domain finder request.';
     res.status(500).json({ ok: false, error: msg, httpStatus: 500 });
+  }
+});
+
+app.post('/api/bulk-check', async (req, res) => {
+  try {
+    const result = await handleBulkCheckDomain(req.body);
+    res.status(result.status).json(result.data);
+  } catch {
+    res.status(500).json({ error: 'Unable to complete bulk availability check.' });
   }
 });
 

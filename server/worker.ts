@@ -7,6 +7,7 @@ import {
   handleAiLivePrices,
   handleAiLogs,
   handleAiTestProviders,
+  handleBulkCheckDomain,
   handleCheckDomain,
   handleHealth,
   handleLivePrices,
@@ -109,6 +110,12 @@ export default {
         const body = await request.json().catch(() => ({}));
         const result = await handleAiDomainFinder(body, env);
         return jsonResponse(result, result.httpStatus || (result.ok ? 200 : 502));
+      }
+
+      if (pathname === '/api/bulk-check' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const result = await handleBulkCheckDomain(body, env);
+        return jsonResponse(result.data, result.status);
       }
 
       if (pathname.startsWith('/api/')) {

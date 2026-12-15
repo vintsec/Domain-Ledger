@@ -81,6 +81,7 @@ export interface AiLivePricesResponse {
   groundingSources: AiGroundingSource[];
   webSearchQueries: string[];
   aiMeta?: AiProviderMetadata;
+  registrarsCheckedCount?: number;
 }
 
 export interface WatchlistItem {
