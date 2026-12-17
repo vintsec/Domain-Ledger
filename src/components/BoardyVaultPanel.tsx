@@ -17,6 +17,8 @@ import {
   ArrowRight,
   Upload,
   Check,
+  MessageSquare,
+  MessageCircle,
 } from 'lucide-react';
 
 export interface VaultDomainItem {
@@ -34,7 +36,7 @@ interface BoardyVaultPanelProps {
   onSelectDomainForSearch: (domain: string) => void;
 }
 
-const VAULT_STORAGE_KEY = 'tldcheap_boardy_vault_v1';
+const VAULT_STORAGE_KEY = 'tldcheap_boardy_vault_v2';
 
 const DEFAULT_VAULT_ITEMS: VaultDomainItem[] = [
   {
@@ -90,12 +92,15 @@ export const BoardyVaultPanel: React.FC<BoardyVaultPanelProps> = ({ onSelectDoma
     new Set(vaultDomains.map((v) => v.id))
   );
 
-  // Brief generator state
-  const [briefContext, setBriefContext] = useState(
-    'Seeking strategic buyer / warm introduction for high-value AI and cloud infrastructure domain assets.'
-  );
-  const [generatedBrief, setGeneratedBrief] = useState<string>('');
-  const [generatingBrief, setGeneratingBrief] = useState(false);
+  // Editable structured brief fields
+  const [briefDomain, setBriefDomain] = useState('cloudledger.ai');
+  const [briefPrice, setBriefPrice] = useState('$2,500');
+  const [briefBasis, setBriefBasis] = useState('comparable enterprise SaaS asset sales and clean RDAP history');
+  const [briefListing, setBriefListing] = useState('Atom / Spaceship');
+  const [briefValueNote, setBriefValueNote] = useState('High-authority AI cloud brand with immediate recall and zero homophone ambiguity.');
+  const [briefTargetProfile, setBriefTargetProfile] = useState('B2B fintech, AI infrastructure startup, or cloud analytics scaleup looking for category dominance.');
+  const [briefEmail, setBriefEmail] = useState('me@example.com');
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -111,9 +116,32 @@ export const BoardyVaultPanel: React.FC<BoardyVaultPanelProps> = ({ onSelectDoma
     }
   }, [vaultDomains]);
 
+  // When selected domain changes, update default structured brief fields from the first selected domain
+  useEffect(() => {
+    const selected = vaultDomains.filter((v) => selectedVaultIds.has(v.id));
+    if (selected.length > 0) {
+      const first = selected[0];
+      setBriefDomain(first.domain);
+      if (first.targetPriceUsd) {
+        setBriefPrice(`$${first.targetPriceUsd.toLocaleString()}`);
+      }
+      if (first.registrar) {
+        setBriefListing(first.registrar);
+      }
+      if (first.notes) {
+        setBriefValueNote(first.notes);
+      }
+    }
+  }, [selectedVaultIds, vaultDomains]);
+
   const handleAddDomain = (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = newDomainInput.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+    const clean = newDomainInput
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .split('/')[0];
     if (!clean || !clean.includes('.')) {
       showToast('Please enter a valid domain name (e.g. mybrand.ai).');
       return;
@@ -223,72 +251,25 @@ export const BoardyVaultPanel: React.FC<BoardyVaultPanelProps> = ({ onSelectDoma
     e.target.value = '';
   };
 
-  // Generate Boardy Brief via backend LLM or deterministic fallback
-  const handleGenerateBrief = async () => {
-    setGeneratingBrief(true);
-    const activeDomains = vaultDomains.filter((v) => selectedVaultIds.has(v.id));
-
-    if (activeDomains.length === 0) {
-      showToast('Please select at least one domain from your Vault to generate a Boardy brief.');
-      setGeneratingBrief(false);
-      return;
-    }
-
-    try {
-      const systemPrompt = `You are an expert Domain Broker and AI Executive Communications Agent. Generate a highly professional, concise, ready-to-paste executive brief for Boardy (boardy.ai) warm introductions.
-Mode: ${boardyMode === 'sell' ? 'Sell My Domain (Asset Liquidity & Buyer Match)' : 'Buy / Acquire Domain (Strategic Acquisition & Broker Intro)'}.
-Context: ${briefContext}
-Domains: ${activeDomains.map((d) => `${d.domain} (${d.status}, Registrar: ${d.registrar || 'N/A'}, Target: $${d.targetPriceUsd || 'Open'})`).join(', ')}`;
-
-      const userPrompt = `Draft the Boardy warm-intro brief structured with:
-1. Executive Summary
-2. Target Asset Inventory
-3. Strategic Value / Moat Thesis
-4. Desired Counterparty / Warm Intro Profile`;
-
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
-          taskType: 'fast_summary',
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok && data?.ok && data.reply) {
-        setGeneratedBrief(data.reply);
-        showToast('Boardy brief generated successfully.');
-      } else {
-        throw new Error('AI gateway returned non-ok');
-      }
-    } catch {
-      // Deterministic fallback brief
-      const listStr = activeDomains.map((d) => `- ${d.domain} [${d.status}] (Asking/Budget: $${d.targetPriceUsd || 'Open'})`).join('\n');
-      const fallback = `BOARDY EXECUTIVE WARM-INTRO BRIEF
-Mode: ${boardyMode === 'sell' ? 'Domain Liquidity & Asset Sale' : 'Strategic Domain Acquisition'}
-Context: ${briefContext}
-
-ASSET INVENTORY:
-${listStr}
-
-OBJECTIVE:
-Facilitate targeted warm introductions to vetted buyers/founders seeking premium category naming and digital real estate assets.
-Managed securely via TLDCheap Domain Vault.`;
-      setGeneratedBrief(fallback);
-      showToast('Generated brief via offline template fallback.');
-    } finally {
-      setGeneratingBrief(false);
-    }
-  };
+  // Exact structured brief format required by user request
+  const structuredBriefText =
+    boardyMode === 'sell'
+      ? `I'd like to sell ${briefDomain}.
+Asking price: ${briefPrice}, based on ${briefBasis}.
+Where it's listed: ${briefListing}.
+Why it's valuable: ${briefValueNote}.
+Who I think would want it: ${briefTargetProfile}.
+Best email for you: ${briefEmail}`
+      : `I'd like to acquire ${briefDomain}.
+Target budget: ${briefPrice}, based on ${briefBasis}.
+Preferred acquisition venue: ${briefListing}.
+Why it fits: ${briefValueNote}.
+Who holds it / Counterparty profile: ${briefTargetProfile}.
+Best email for you: ${briefEmail}`;
 
   const handleCopyBrief = () => {
-    if (!generatedBrief) return;
-    navigator.clipboard.writeText(generatedBrief);
-    showToast('Copied Boardy brief to clipboard.');
+    navigator.clipboard.writeText(structuredBriefText);
+    showToast('Copied Boardy structured brief to clipboard.');
   };
 
   return (
@@ -544,7 +525,7 @@ Managed securely via TLDCheap Domain Vault.`;
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Bot className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-                Boardy Warm Intro & Brief Builder
+                Boardy Warm Intro & Structured Brief
               </h2>
             </div>
 
@@ -579,96 +560,139 @@ Managed securely via TLDCheap Domain Vault.`;
               </div>
             </div>
 
-            {/* Brief Context / Goals */}
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Context & Counterparty Profile
-              </label>
-              <textarea
-                rows={3}
-                value={briefContext}
-                onChange={(e) => setBriefContext(e.target.value)}
-                placeholder="Describe target buyers, industry vertical, or warm introduction goals..."
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
+            {/* Editable Structured Brief Form */}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/60 text-xs">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block">
+                Structured Brief Fields (Editable)
+              </span>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] text-slate-500">Domain</label>
+                  <input
+                    type="text"
+                    value={briefDomain}
+                    onChange={(e) => setBriefDomain(e.target.value)}
+                    className="w-full rounded border border-slate-200 bg-white p-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-500">Price / Budget</label>
+                  <input
+                    type="text"
+                    value={briefPrice}
+                    onChange={(e) => setBriefPrice(e.target.value)}
+                    className="w-full rounded border border-slate-200 bg-white p-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-slate-500">Price Basis / Appraisal</label>
+                <input
+                  type="text"
+                  value={briefBasis}
+                  onChange={(e) => setBriefBasis(e.target.value)}
+                  className="w-full rounded border border-slate-200 bg-white p-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-slate-500">Where Listed / Registrar</label>
+                <input
+                  type="text"
+                  value={briefListing}
+                  onChange={(e) => setBriefListing(e.target.value)}
+                  className="w-full rounded border border-slate-200 bg-white p-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-slate-500">Why It's Valuable / Fit</label>
+                <input
+                  type="text"
+                  value={briefValueNote}
+                  onChange={(e) => setBriefValueNote(e.target.value)}
+                  className="w-full rounded border border-slate-200 bg-white p-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-slate-500">Target Buyer / Profile</label>
+                <input
+                  type="text"
+                  value={briefTargetProfile}
+                  onChange={(e) => setBriefTargetProfile(e.target.value)}
+                  className="w-full rounded border border-slate-200 bg-white p-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-slate-500">Best Email</label>
+                <input
+                  type="text"
+                  value={briefEmail}
+                  onChange={(e) => setBriefEmail(e.target.value)}
+                  className="w-full rounded border border-slate-200 bg-white p-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 font-mono"
+                />
+              </div>
             </div>
 
-            {/* Generate Button */}
-            <button
-              type="button"
-              onClick={handleGenerateBrief}
-              disabled={generatingBrief}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-3 text-xs font-bold text-white shadow-sm hover:bg-slate-800 disabled:opacity-50 dark:bg-cyan-600 dark:hover:bg-cyan-500"
-            >
-              {generatingBrief ? (
-                <>
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>Synthesizing Boardy Brief...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  <span>Generate AI Brief ({selectedVaultIds.size} domains)</span>
-                </>
-              )}
-            </button>
-
-            {/* Generated Brief Display */}
-            {generatedBrief && (
-              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-950 p-4 text-white dark:border-slate-700">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="font-mono text-xs font-bold text-cyan-400">Boardy Ready Brief</span>
+            {/* Generated / Live Structured Brief Preview & Copy Button */}
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-950 p-4 text-white dark:border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                <span className="font-mono text-xs font-bold text-cyan-400">Ready-to-Paste Brief</span>
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={handleCopyBrief}
-                    className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white"
+                    className="inline-flex items-center gap-1 rounded bg-cyan-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-cyan-500"
                   >
                     <Copy className="h-3 w-3" />
                     Copy Brief
                   </button>
+
+                  <a
+                    href={`https://wa.me/14159699735?text=${encodeURIComponent(structuredBriefText)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Send via WhatsApp"
+                    className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                  >
+                    <MessageCircle className="h-3 w-3" />
+                    WhatsApp
+                  </a>
+
+                  <a
+                    href={`sms:?body=${encodeURIComponent(structuredBriefText)}`}
+                    title="Send via SMS / Text Message"
+                    className="inline-flex items-center gap-1 rounded bg-slate-700 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-600"
+                  >
+                    <MessageSquare className="h-3 w-3" />
+                    Text / SMS
+                  </a>
                 </div>
-                <pre className="max-h-60 overflow-y-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-slate-200">
-                  {generatedBrief}
-                </pre>
               </div>
-            )}
+              <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-slate-200">
+                {structuredBriefText}
+              </pre>
+            </div>
 
-            {/* Boardy Connection Links */}
-            <div className="space-y-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <span className="block text-xs font-semibold text-slate-900 dark:text-slate-100">
-                Connect & Launch via Boardy
-              </span>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Boardy handles warm introductions and conversations. TLDCheap provides the domain research, RDAP checks, and executive brief.
+            {/* EXACT Boardy CTA and Explanatory Caption */}
+            <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <a
+                href="https://www.boardy.ai/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 py-3 text-xs font-bold text-white shadow-sm hover:bg-cyan-500 dark:bg-cyan-600 dark:hover:bg-cyan-500 transition-colors"
+              >
+                <span>Ask Boardy to find a buyer</span>
+                <ExternalLink className="h-4 w-4" />
+              </a>
+
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed text-center px-1">
+                &ldquo;Boardy is an AI superconnector. Tell him the domain, your price and who you think should own it, and he&apos;ll check who in his network is up for it.&rdquo;
               </p>
-
-              <div className="grid grid-cols-1 gap-2 pt-1">
-                <a
-                  href="https://www.boardy.ai/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs font-bold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition-colors"
-                >
-                  <span className="flex items-center gap-2">
-                    <ExternalLink className="h-4 w-4" />
-                    Open Boardy Platform
-                  </span>
-                  <ArrowRight className="h-4 w-4" />
-                </a>
-
-                <a
-                  href="https://boardy.ai/agents"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-                >
-                  <span className="flex items-center gap-2">
-                    <Bot className="h-4 w-4 text-purple-500" />
-                    AI Agent Brief Guide
-                  </span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
             </div>
           </div>
         </div>
