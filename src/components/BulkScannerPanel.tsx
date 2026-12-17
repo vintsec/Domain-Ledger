@@ -13,6 +13,7 @@ import type { DomainAvailabilityItem } from '../types';
 
 interface BulkScannerPanelProps {
   onSelectDomainForSearch: (domain: string) => void;
+  initialDomains?: string;
 }
 
 const SAMPLE_DOMAINS = [
@@ -28,8 +29,15 @@ const SAMPLE_DOMAINS = [
 
 export const BulkScannerPanel: React.FC<BulkScannerPanelProps> = ({
   onSelectDomainForSearch,
+  initialDomains,
 }) => {
-  const [inputContent, setInputContent] = useState(SAMPLE_DOMAINS);
+  const [inputContent, setInputContent] = useState(initialDomains || SAMPLE_DOMAINS);
+
+  React.useEffect(() => {
+    if (initialDomains) {
+      setInputContent(initialDomains);
+    }
+  }, [initialDomains]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<DomainAvailabilityItem[]>([]);

@@ -14,6 +14,8 @@ import {
   Table2,
   Tag,
   TrendingUp,
+  Bot,
+  Briefcase,
 } from 'lucide-react';
 
 export type ProductRoutePath =
@@ -30,7 +32,10 @@ export type ProductRoutePath =
   | '/expired-domains'
   | '/domain-research'
   | '/market-demand'
-  | '/how-it-works';
+  | '/how-it-works'
+  | '/domain-triage-agent'
+  | '/advanced-triage-agent'
+  | '/boardy-vault';
 
 export type AppRoutePath = '/' | ProductRoutePath;
 
@@ -42,6 +47,7 @@ export interface ProductNavItem {
   iconBgClass: string;
   icon: React.ReactNode;
   showWatchlistCount?: boolean;
+  statusBadge?: string;
 }
 
 export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
@@ -93,6 +99,36 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
       'border-sky-200/80 bg-sky-50 text-sky-600 dark:border-sky-900/60 dark:bg-sky-950/60 dark:text-sky-400',
     icon: <Microscope className="h-4 w-4" aria-hidden="true" />,
   },
+  {
+    path: '/domain-triage-agent',
+    column: 'right',
+    title: 'Domain Triage Agent',
+    subtitle: 'Score, filter & queue domains for approval',
+    iconBgClass:
+      'border-purple-200/80 bg-purple-50 text-purple-600 dark:border-purple-900/60 dark:bg-purple-950/60 dark:text-purple-400',
+    icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
+    statusBadge: 'MVP Coming Soon',
+  },
+  {
+    path: '/advanced-triage-agent',
+    column: 'right',
+    title: 'Advanced Triage Agent',
+    subtitle: 'Multi-agent scoring, debate & approval queue',
+    iconBgClass:
+      'border-rose-200/80 bg-rose-50 text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-400',
+    icon: <Bot className="h-4 w-4" aria-hidden="true" />,
+    statusBadge: 'Development in Progress',
+  },
+  {
+    path: '/boardy-vault',
+    column: 'right',
+    title: 'Domain Vault & Boardy',
+    subtitle: 'Save domains, build briefs & connect to Boardy',
+    iconBgClass:
+      'border-cyan-200/80 bg-cyan-50 text-cyan-700 dark:border-cyan-900/60 dark:bg-cyan-950/60 dark:text-cyan-400',
+    icon: <Briefcase className="h-4 w-4" aria-hidden="true" />,
+    statusBadge: 'Coming Soon',
+  },
 ];
 
 export const VALID_PRODUCT_PATHS = new Set<string>([
@@ -110,6 +146,9 @@ export const VALID_PRODUCT_PATHS = new Set<string>([
   '/domain-research',
   '/market-demand',
   '/how-it-works',
+  '/domain-triage-agent',
+  '/advanced-triage-agent',
+  '/boardy-vault',
 ]);
 
 const FOOTER_REGISTRARS = ['Spaceship', 'Namecheap', 'Dynadot', 'GoDaddy'] as const;
@@ -252,11 +291,16 @@ export const ProductsMegaMenu: React.FC<ProductsMegaMenuProps> = ({
           {item.icon}
         </span>
         <span className="min-w-0">
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
+          <span className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-900 group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
             <span>{item.title}</span>
             {item.showWatchlistCount && (
               <span className="font-mono text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
                 ({watchlistCount})
+              </span>
+            )}
+            {item.statusBadge && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[10px] font-semibold text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+                {item.statusBadge}
               </span>
             )}
           </span>
@@ -376,11 +420,16 @@ export const MobileProductsList: React.FC<MobileProductsListProps> = ({
               {item.icon}
             </span>
             <span className="min-w-0">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+              <span className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
                 <span>{item.title}</span>
                 {item.showWatchlistCount && (
                   <span className="font-mono text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
                     ({watchlistCount})
+                  </span>
+                )}
+                {item.statusBadge && (
+                  <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[10px] font-semibold text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+                    {item.statusBadge}
                   </span>
                 )}
               </span>

@@ -197,6 +197,78 @@ export const HowItWorksPanel: React.FC<HowItWorksPanelProps> = ({
         </div>
       </div>
 
+      {/* Live Features vs Coming Soon Roadmap Section */}
+      <div className="space-y-6 rounded-3xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50 sm:p-8">
+        <div className="max-w-2xl space-y-2">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            Feature Availability &amp; Roadmap
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Clear breakdown of fully operational core capabilities versus advanced AI agent modules currently in development.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {/* Live Today */}
+          <div className="rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-2xs dark:border-emerald-900/60 dark:bg-slate-900">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="flex h-3 w-3 rounded-full bg-emerald-500 animate-pulse" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Live Today (Fully Operational)</h3>
+            </div>
+            <ul className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-900 dark:text-slate-100">AI Domain Finder</strong>: Semantic brand generation with instant availability checks.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-900 dark:text-slate-100">100-Domain Bulk Scanner</strong>: Paste/CSV import, status filters &amp; CSV export.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-900 dark:text-slate-100">Live RDAP &amp; DoH Checks</strong>: Real-time bootstrap registry queries.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-900 dark:text-slate-100">25+ Registrar Pricing &amp; 5-Yr TCO</strong>: True renewal cost comparisons.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-900 dark:text-slate-100">AI Live Verification &amp; Watchlist</strong>: Stateless localStorage tracking.</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* In Progress / Roadmap */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="flex h-3 w-3 rounded-full bg-blue-500" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Coming Soon Roadmap</h3>
+            </div>
+            <ul className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
+              <li className="flex items-start gap-2">
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 shrink-0 mt-0.5">
+                  MVP Coming Soon
+                </span>
+                <span><strong className="text-slate-900 dark:text-slate-100">Domain Triage Agent</strong>: Automated screening, hard filtering, and approval queues.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 shrink-0 mt-0.5">
+                  Development in Progress
+                </span>
+                <span><strong className="text-slate-900 dark:text-slate-100">Advanced Triage Agent</strong>: Multi-agent scoring, radio tests, handle matrices, and Bull vs. Bear debates.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 shrink-0 mt-0.5">
+                  Coming Soon
+                </span>
+                <span><strong className="text-slate-900 dark:text-slate-100">Domain Vault &amp; Boardy</strong>: Portfolio asset management and warm-intro brief generation.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
       {/* 3. Why TLDCheap vs. Traditional Tools (4 Pain-Point Solution Cards) */}
       <div className="space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">

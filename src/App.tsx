@@ -13,6 +13,9 @@ import { AiSuggestionsPanel } from './components/AiSuggestionsPanel';
 import { AiDomainFinderPanel } from './components/AiDomainFinderPanel';
 import { BulkScannerPanel } from './components/BulkScannerPanel';
 import { HowItWorksPanel } from './components/HowItWorksPanel';
+import { DomainTriageAgentPanel } from './components/DomainTriageAgentPanel';
+import { AdvancedTriageAgentPanel } from './components/AdvancedTriageAgentPanel';
+import { BoardyVaultPanel } from './components/BoardyVaultPanel';
 import {
   ProductPageLayout,
   StandalonePlaceholderCard,
@@ -85,6 +88,7 @@ export default function App() {
   const [standaloneSearchQuery, setStandaloneSearchQuery] = useState('northstar');
   const [researchDrawerOpen, setResearchDrawerOpen] = useState(false);
   const [researchDrawerDomain, setResearchDrawerDomain] = useState('');
+  const [bulkScannerInitialDomains, setBulkScannerInitialDomains] = useState<string | null>(null);
 
   useEffect(() => {
     const onPopState = () => {
@@ -657,6 +661,94 @@ export default function App() {
               onNavigateWatchlist={() => navigateTo('/watchlist')}
             >
               <BulkScannerPanel
+                initialDomains={bulkScannerInitialDomains ?? undefined}
+                onSelectDomainForSearch={(domain) => {
+                  setQueryInput(domain);
+                  runDomainSearch(domain);
+                  navigateTo('/');
+                }}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/domain-triage-agent' && (
+            <ProductPageLayout
+              title="Domain Triage Agent"
+              subtitle="Score, filter & queue domains for approval through a multi-signal review pipeline."
+              categoryLabel="TLDCheap · Strategic Triage"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <DomainTriageAgentPanel
+                onSelectDomainForSearch={(domain) => {
+                  setQueryInput(domain);
+                  runDomainSearch(domain);
+                  navigateTo('/');
+                }}
+                onSendToBulkScanner={(domains) => {
+                  setBulkScannerInitialDomains(domains.join('\n'));
+                  navigateTo('/bulk-scanner');
+                }}
+                onAddToWatchlist={(domain, tld, estReg, estRenew, status) => {
+                  handleAddDiscoveredToLedger({
+                    domain,
+                    tld,
+                    estimatedRegPrice: estReg ?? 12,
+                    estimatedRenewPrice: estRenew ?? 12,
+                    status: status === 'available' ? 'available' : 'taken',
+                    source: 'RDAP',
+                  });
+                }}
+                isDomainInWatchlist={(domain) => watchlist.some((w) => w.domain === domain)}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/advanced-triage-agent' && (
+            <ProductPageLayout
+              title="Advanced Triage Agent"
+              subtitle="Multi-agent scoring, adversarial debate, radio test audits & moat micro-tools."
+              categoryLabel="TLDCheap · Consensus Engine"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <AdvancedTriageAgentPanel
+                onSelectDomainForSearch={(domain) => {
+                  setQueryInput(domain);
+                  runDomainSearch(domain);
+                  navigateTo('/');
+                }}
+                onSendToBulkScanner={(domains) => {
+                  setBulkScannerInitialDomains(domains.join('\n'));
+                  navigateTo('/bulk-scanner');
+                }}
+                onAddToWatchlist={(domain, tld, estReg, estRenew, status) => {
+                  handleAddDiscoveredToLedger({
+                    domain,
+                    tld,
+                    estimatedRegPrice: estReg ?? 12,
+                    estimatedRenewPrice: estRenew ?? 12,
+                    status: status === 'available' ? 'available' : 'taken',
+                    source: 'RDAP',
+                  });
+                }}
+                isDomainInWatchlist={(domain) => watchlist.some((w) => w.domain === domain)}
+              />
+            </ProductPageLayout>
+          )}
+
+          {currentPath === '/boardy-vault' && (
+            <ProductPageLayout
+              title="Domain Vault & Boardy"
+              subtitle="Save domains, build briefs & connect to Boardy for warm introductions."
+              categoryLabel="TLDCheap · Portfolio & Liquidity"
+              watchlistCount={watchlist.length}
+              onNavigateHome={() => navigateTo('/')}
+              onNavigateWatchlist={() => navigateTo('/watchlist')}
+            >
+              <BoardyVaultPanel
                 onSelectDomainForSearch={(domain) => {
                   setQueryInput(domain);
                   runDomainSearch(domain);
