@@ -288,16 +288,16 @@ Best email for you: ${briefEmail}`;
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-cyan-300">
               <Briefcase className="h-3.5 w-3.5" />
-              Domain Vault & Boardy Integration
+              Boardy Warm Intros
             </span>
             <span className="text-xs text-slate-400">·</span>
-            <span className="text-xs text-slate-300">Warm Introductions & AI Agent Briefs</span>
+            <span className="text-xs text-slate-300">Double Opt-In Introductions</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-white">
-            Manage Your Domain Portfolio & Connect to Boardy
+            Domain Vault & Boardy
           </h1>
           <p className="text-sm leading-relaxed text-slate-300">
-            Store owned or target domains, structure your acquisition or liquidity thesis, and generate ready-to-paste executive briefs for Boardy AI warm introductions.
+            Save domains you own or want, copy a quick brief, and ask Boardy to introduce buyers or brokers.
           </p>
         </div>
       </div>
@@ -522,11 +522,14 @@ Best email for you: ${briefEmail}`;
         {/* Right Column: Boardy Brief Generator & Handoff (5 cols) */}
         <div className="space-y-6 lg:col-span-5">
           <div className="sticky top-20 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <div className="border-b border-slate-100 pb-3 dark:border-slate-800 space-y-1">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Bot className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-                Boardy Warm Intro & Structured Brief
+                Turn a Domain Brief Into Warm Introductions
               </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Boardy is an AI superconnector that matches people for double opt-in intros. Paste your domain, price, and ideal buyer—or ask Boardy to help find the right broker or buyer for a premium domain.
+              </p>
             </div>
 
             {/* Mode Toggle: Sell vs Buy */}
@@ -664,7 +667,7 @@ Best email for you: ${briefEmail}`;
                   </a>
 
                   <a
-                    href={`sms:?body=${encodeURIComponent(structuredBriefText)}`}
+                    href={`sms:+14153363539?body=${encodeURIComponent(structuredBriefText)}`}
                     title="Send via SMS / Text Message"
                     className="inline-flex items-center gap-1 rounded bg-slate-700 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-600"
                   >
@@ -678,17 +681,30 @@ Best email for you: ${briefEmail}`;
               </pre>
             </div>
 
-            {/* EXACT Boardy CTA and Explanatory Caption */}
+            {/* Smart "Ask Boardy to find a buyer" Handoff (WhatsApp or Text SMS) */}
             <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <a
-                href="https://www.boardy.ai/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 py-3 text-xs font-bold text-white shadow-sm hover:bg-cyan-500 dark:bg-cyan-600 dark:hover:bg-cyan-500 transition-colors"
-              >
-                <span>Ask Boardy to find a buyer</span>
-                <ExternalLink className="h-4 w-4" />
-              </a>
+              <span className="block text-xs font-semibold text-slate-900 dark:text-slate-100">
+                Ask Boardy to find a buyer
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={`https://wa.me/14159699735?text=${encodeURIComponent(structuredBriefText)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-500 transition-colors"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>WhatsApp</span>
+                </a>
+
+                <a
+                  href={`sms:+14153363539?body=${encodeURIComponent(structuredBriefText)}`}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-semibold text-slate-800 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 transition-colors"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  <span>Text (SMS)</span>
+                </a>
+              </div>
 
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed text-center px-1">
                 &ldquo;Boardy is an AI superconnector. Tell him the domain, your price and who you think should own it, and he&apos;ll check who in his network is up for it.&rdquo;
