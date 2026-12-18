@@ -197,16 +197,19 @@ export const DomainSearchPanel: React.FC<DomainSearchPanelProps> = ({
     <section id="search" aria-labelledby="search-heading" className="pt-2">
       {/* Focal Hero Search Strip */}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
+        <div className="max-w-2xl space-y-2">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Live RDAP &amp; DNS Verification · Multi-Registrar Price Comparison
+            True Renewals · 25+ Registrars · RDAP &amp; DoH · 2018–2026 History
           </p>
           <h1
             id="search-heading"
-            className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 text-balance sm:text-4xl dark:text-slate-50"
+            className="font-display text-3xl font-bold tracking-tight text-slate-900 text-balance sm:text-4xl dark:text-slate-50"
           >
-            Search availability, compare true renewal costs, and track domain history.
+            Compare true renewals &amp; instant low pricing.
           </h1>
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            AI Domain search, Domain Triage Agent, Bulk Domain Search, Domain Research, Cross Sell with Boardy AI superconnector.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">

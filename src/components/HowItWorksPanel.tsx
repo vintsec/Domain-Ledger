@@ -283,24 +283,30 @@ export const HowItWorksPanel: React.FC<HowItWorksPanelProps> = ({
               <span className="flex h-3 w-3 rounded-full bg-blue-500" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Coming Soon Roadmap</h3>
             </div>
-            <ul className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
-              <li className="flex items-start gap-2">
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 shrink-0 mt-0.5">
+            <ul className="space-y-4 text-xs text-slate-700 dark:text-slate-300">
+              <li className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 whitespace-nowrap shrink-0 w-fit">
                   MVP Coming Soon
                 </span>
-                <span><strong className="text-slate-900 dark:text-slate-100">Domain Triage Agent</strong>: Automated screening, hard filtering, and approval queues.</span>
+                <span className="min-w-0 flex-1 leading-relaxed">
+                  <strong className="text-slate-900 dark:text-slate-100">Domain Triage Agent</strong>: Automated screening, hard filtering, and approval queues.
+                </span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 shrink-0 mt-0.5">
+              <li className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 whitespace-nowrap shrink-0 w-fit">
                   Development in Progress
                 </span>
-                <span><strong className="text-slate-900 dark:text-slate-100">Advanced Triage Agent</strong>: Multi-agent scoring, radio tests, handle matrices, and Bull vs. Bear debates.</span>
+                <span className="min-w-0 flex-1 leading-relaxed">
+                  <strong className="text-slate-900 dark:text-slate-100">Advanced Triage Agent</strong>: Multi-agent scoring, radio tests, handle matrices, and Bull vs. Bear debates.
+                </span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 shrink-0 mt-0.5">
+              <li className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 whitespace-nowrap shrink-0 w-fit">
                   Coming Soon
                 </span>
-                <span><strong className="text-slate-900 dark:text-slate-100">Domain Vault &amp; Boardy</strong>: Portfolio asset management and warm-intro brief generation.</span>
+                <span className="min-w-0 flex-1 leading-relaxed">
+                  <strong className="text-slate-900 dark:text-slate-100">Domain Vault &amp; Boardy</strong>: Portfolio asset management and warm-intro brief generation.
+                </span>
               </li>
             </ul>
           </div>
