@@ -73,6 +73,44 @@ export const HowItWorksPanel: React.FC<HowItWorksPanelProps> = ({
         </div>
       </div>
 
+      {/* First-of-Its-Kind: Triage + Boardy Buy/Sell Highlight Block */}
+      <div className="rounded-3xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 text-white shadow-xl">
+        <div className="max-w-3xl space-y-4">
+          <div className="inline-flex items-center gap-2 rounded-full bg-cyan-500/20 px-3.5 py-1 text-xs font-bold text-cyan-300 border border-cyan-500/30">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>First-of-Its-Kind: Triage + Boardy Buy/Sell Network</span>
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            From Raw Domain Research to AI-Powered Warm Intros
+          </h2>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            TLDCheap is the only domain workstation that connects real-time pricing intelligence and multi-agent screening directly to Boardy&apos;s double-opt-in AI superconnector network.
+          </p>
+
+          {/* 3-Step Arc Strip */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 pt-2">
+            <div className="rounded-xl border border-slate-700/80 bg-slate-900/90 p-4">
+              <span className="font-mono text-xs font-bold text-cyan-400">01. LIVE RESEARCH</span>
+              <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                RDAP/DoH checks, 25+ registrars, 100-domain bulk scanner, and 2018–2026 renewal data.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-700/80 bg-slate-900/90 p-4">
+              <span className="font-mono text-xs font-bold text-rose-400">02. DOMAIN TRIAGE</span>
+              <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                Score, filter, debate, and approve candidates before touching a cart <span className="text-[10px] text-slate-400">(MVP / In Progress)</span>.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-700/80 bg-slate-900/90 p-4">
+              <span className="font-mono text-xs font-bold text-emerald-400">03. BOARDY BUY/SELL</span>
+              <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                Package vault domains into a brief &amp; launch pre-filled <strong className="text-white">WhatsApp</strong> or <strong className="text-white">SMS</strong> warm intros <span className="text-[10px] text-slate-400">(Coming Soon)</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* 2. Visual Workflow Diagram (Seamless Handoff Loop) */}
       <div className="space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">
