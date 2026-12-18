@@ -51,17 +51,17 @@ export interface ProductNavItem {
 }
 
 export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
-  // Left Column (Core Ledger + Discovery Tools)
+  // 1. How It Works
   {
-    path: '/watchlist',
+    path: '/how-it-works',
     column: 'left',
-    title: 'Watchlist',
-    subtitle: 'Monitor your saved domains and ledger entries',
+    title: 'How It Works',
+    subtitle: 'See how discovery, triage & Boardy intros work',
     iconBgClass:
-      'border-emerald-200/80 bg-emerald-50 text-emerald-600 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-400',
-    icon: <Bell className="h-4 w-4" aria-hidden="true" />,
-    showWatchlistCount: true,
+      'border-indigo-200/80 bg-indigo-50 text-indigo-600 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-400',
+    icon: <Compass className="h-4 w-4" aria-hidden="true" />,
   },
+  // 2. AI Domain Finder
   {
     path: '/ai-domain-finder',
     column: 'left',
@@ -71,34 +71,27 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
       'border-blue-200/80 bg-blue-50 text-blue-600 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-400',
     icon: <Globe className="h-4 w-4" aria-hidden="true" />,
   },
-  {
-    path: '/how-it-works',
-    column: 'left',
-    title: 'How It Works',
-    subtitle: 'Discover, scan, compare & verify domains',
-    iconBgClass:
-      'border-indigo-200/80 bg-indigo-50 text-indigo-600 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-400',
-    icon: <Compass className="h-4 w-4" aria-hidden="true" />,
-  },
-  // Right Column (Specialized Intelligence Tools)
+  // 3. Bulk Scanner
   {
     path: '/bulk-scanner',
-    column: 'right',
+    column: 'left',
     title: 'Bulk Scanner',
     subtitle: 'Paste a list or CSV, check hundreds at once',
     iconBgClass:
       'border-lime-200/80 bg-lime-50 text-lime-700 dark:border-lime-900/60 dark:bg-lime-950/60 dark:text-lime-400',
     icon: <Layers className="h-4 w-4" aria-hidden="true" />,
   },
+  // 4. Domain Research
   {
     path: '/domain-research',
     column: 'right',
     title: 'Domain Research',
-    subtitle: 'Inspect value, WHOIS history, and brand safety',
+    subtitle: 'Review WHOIS records, DNS signals & brand checks',
     iconBgClass:
       'border-sky-200/80 bg-sky-50 text-sky-600 dark:border-sky-900/60 dark:bg-sky-950/60 dark:text-sky-400',
     icon: <Microscope className="h-4 w-4" aria-hidden="true" />,
   },
+  // 5. Domain Triage Agent
   {
     path: '/domain-triage-agent',
     column: 'right',
@@ -109,6 +102,7 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
     icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
     statusBadge: 'MVP Coming Soon',
   },
+  // 6. Advanced Triage Agent
   {
     path: '/advanced-triage-agent',
     column: 'right',
@@ -119,6 +113,7 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
     icon: <Bot className="h-4 w-4" aria-hidden="true" />,
     statusBadge: 'Development in Progress',
   },
+  // 7. Domain Vault & Boardy
   {
     path: '/boardy-vault',
     column: 'right',
@@ -128,6 +123,17 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
       'border-cyan-200/80 bg-cyan-50 text-cyan-700 dark:border-cyan-900/60 dark:bg-cyan-950/60 dark:text-cyan-400',
     icon: <Briefcase className="h-4 w-4" aria-hidden="true" />,
     statusBadge: 'Coming Soon',
+  },
+  // 8. Watchlist
+  {
+    path: '/watchlist',
+    column: 'right',
+    title: 'Watchlist',
+    subtitle: 'Monitor your saved domains and ledger entries',
+    iconBgClass:
+      'border-emerald-200/80 bg-emerald-50 text-emerald-600 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-400',
+    icon: <Bell className="h-4 w-4" aria-hidden="true" />,
+    showWatchlistCount: true,
   },
 ];
 

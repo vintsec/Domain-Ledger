@@ -53,9 +53,11 @@ function loadWatchlist(): WatchlistItem[] {
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+      const val = localStorage.getItem(THEME_STORAGE_KEY);
+      if (val === 'light') return false;
+      return true; // Default dark mode on fresh load
     } catch {
-      return false;
+      return true;
     }
   });
 

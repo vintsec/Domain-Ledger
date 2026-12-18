@@ -269,6 +269,82 @@ export const HowItWorksPanel: React.FC<HowItWorksPanelProps> = ({
         </div>
       </div>
 
+      {/* What Makes TLDCheap Different & Boardy Handoff Comparison */}
+      <div className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <div className="max-w-2xl space-y-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-700 border border-cyan-500/20 dark:text-cyan-300">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Unique Capabilities &amp; Boardy AI Network</span>
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            What Makes TLDCheap Different
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Comparing traditional passive domain marketplaces with TLDCheap&apos;s active Boardy AI warm-intro network.
+          </p>
+        </div>
+
+        {/* Comparison Table / Cards */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Traditional Marketplaces */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="flex h-3 w-3 rounded-full bg-slate-400" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Traditional Marketplaces &amp; Parking Listings
+              </h3>
+            </div>
+            <ul className="space-y-3 text-xs text-slate-600 dark:text-slate-400">
+              <li className="flex items-start gap-2">
+                <span className="text-rose-500 font-bold shrink-0">✕</span>
+                <span>Passive directory pages and Buy-It-Now (BIN) landing pages that rely entirely on inbound search traffic.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-rose-500 font-bold shrink-0">✕</span>
+                <span>High commissions (10%–20%+) and restrictive listing terms or registrar lock-in.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-rose-500 font-bold shrink-0">✕</span>
+                <span>Buyers rarely discover niche or descriptive assets unless searching exact terms.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-rose-500 font-bold shrink-0">✕</span>
+                <span>Zero context on <em className="text-slate-900 dark:text-slate-100">who</em> actually needs the name or how it matches a startup&apos;s thesis.</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* TLDCheap + Boardy Handoff */}
+          <div className="rounded-2xl border border-cyan-200/80 bg-cyan-50/30 p-6 dark:border-cyan-900/60 dark:bg-cyan-950/20">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="flex h-3 w-3 rounded-full bg-cyan-500 animate-pulse" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                TLDCheap + Boardy Warm-Intro Flow
+              </h3>
+            </div>
+            <ul className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-900 dark:text-slate-100">Structured Executive Briefs</strong>: Instantly turn vault and research fields into a clean brief (domain, asking/target price, listing/RDAP context, buyer fit, contact email).</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-900 dark:text-slate-100">Double Opt-In Intros</strong>: Dispatch via WhatsApp or Text (SMS) to Boardy for targeted warm introductions to vetted founders, operators, and investors.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-900 dark:text-slate-100">Sell &amp; Buy Modes</strong>: Seamlessly support liquidity for owned domains or broker/advisor outreach for target acquisitions.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Settlement / Escrow Note */}
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 leading-relaxed">
+          <strong className="text-slate-900 dark:text-slate-100">Note on Escrow &amp; Transfer:</strong> TLDCheap and Boardy facilitate discovery, research, and warm introductions. Final settlement and registrar domain transfers are safely handled through trusted escrow and registrar transfer channels.
+        </div>
+      </div>
+
       {/* 3. Why TLDCheap vs. Traditional Tools (4 Pain-Point Solution Cards) */}
       <div className="space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">
