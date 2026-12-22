@@ -13,6 +13,8 @@ export interface DomainApiEnv {
   CF_GATEWAY_ID?: string;
   CF_API_TOKEN?: string;
   GEMINI_API_KEY?: string;
+  MODEL_ALIAS?: string;
+  AI?: unknown;
   [key: string]: unknown;
 }
 
@@ -295,13 +297,16 @@ export function getEnvConfig(env?: DomainApiEnv): {
   gatewayId: string;
   apiToken: string;
   geminiKey: string;
+  modelAlias: string;
+  aiBinding: unknown;
 } {
   const accountId =
     cleanString(env?.CF_ACCOUNT_ID) ||
     (typeof process !== 'undefined' ? cleanString(process.env?.CF_ACCOUNT_ID) : '');
   const gatewayId =
     cleanString(env?.CF_GATEWAY_ID) ||
-    (typeof process !== 'undefined' ? cleanString(process.env?.CF_GATEWAY_ID) : '');
+    (typeof process !== 'undefined' ? cleanString(process.env?.CF_GATEWAY_ID) : '') ||
+    'master-gateway';
   let apiToken =
     cleanString(env?.CF_API_TOKEN) ||
     (typeof process !== 'undefined' ? cleanString(process.env?.CF_API_TOKEN) : '');
@@ -311,8 +316,13 @@ export function getEnvConfig(env?: DomainApiEnv): {
   const geminiKey =
     cleanString(env?.GEMINI_API_KEY) ||
     (typeof process !== 'undefined' ? cleanString(process.env?.GEMINI_API_KEY) : '');
+  const modelAlias =
+    cleanString(env?.MODEL_ALIAS) ||
+    (typeof process !== 'undefined' ? cleanString(process.env?.MODEL_ALIAS) : '') ||
+    'custom/my-auto';
+  const aiBinding = env?.AI;
 
-  return { accountId, gatewayId, apiToken, geminiKey };
+  return { accountId, gatewayId, apiToken, geminiKey, modelAlias, aiBinding };
 }
 
 export function handleAiHealth(env?: DomainApiEnv) {
@@ -1078,7 +1088,7 @@ export async function routeLlmCompletion(
 
   const attempts: LlmAttemptLog[] = [];
   const overallStart = Date.now();
-  const { accountId, gatewayId, apiToken, geminiKey } = getEnvConfig(env);
+  const { accountId, gatewayId, apiToken, geminiKey, modelAlias } = getEnvConfig(env);
 
   const cloudflareConfigured = Boolean(accountId && gatewayId && apiToken);
 
@@ -1192,7 +1202,7 @@ export async function routeLlmCompletion(
               };
 
           const body: Record<string, unknown> = {
-            model: isGatewayUrl ? 'openai/gpt-4o' : 'custom/my-auto',
+            model: isGatewayUrl ? 'openai/gpt-4o' : modelAlias,
             messages: formatOpenAiMessages(req.messages, req.imageDataUrl),
             temperature: params.temperature,
             ...(params.maxTokens ? { max_tokens: params.maxTokens } : {}),
