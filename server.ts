@@ -26,11 +26,11 @@ const PORT = Number(process.env.PORT) || 3000;
 app.use(express.json({ limit: '32kb' }));
 
 app.get('/api/health', (_req, res) => {
-  res.json(handleHealth(process.env));
+  res.json(handleHealth());
 });
 
 app.get('/api/ai-health', (_req, res) => {
-  res.json(handleAiHealth(process.env));
+  res.json(handleAiHealth());
 });
 
 app.get('/api/ai-logs', (_req, res) => {
@@ -39,7 +39,7 @@ app.get('/api/ai-logs', (_req, res) => {
 
 app.post('/api/ai/chat', async (req, res) => {
   try {
-    const result = await handleAiChat(req.body, process.env);
+    const result = await handleAiChat(req.body);
     res.status(result.httpStatus || (result.ok ? 200 : 502)).json(result);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unable to complete AI chat request.';
@@ -49,7 +49,7 @@ app.post('/api/ai/chat', async (req, res) => {
 
 app.post('/api/ai-suggestions', async (req, res) => {
   try {
-    const result = await handleAiDomainSuggestions(req.body, process.env);
+    const result = await handleAiDomainSuggestions(req.body);
     res.status(result.httpStatus || (result.ok ? 200 : 502)).json(result);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unable to generate AI domain suggestions.';
@@ -59,7 +59,7 @@ app.post('/api/ai-suggestions', async (req, res) => {
 
 app.post('/api/ai-domain-finder', async (req, res) => {
   try {
-    const result = await handleAiDomainFinder(req.body, process.env);
+    const result = await handleAiDomainFinder(req.body);
     res.status(result.httpStatus || (result.ok ? 200 : 502)).json(result);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unable to complete AI domain finder request.';
@@ -69,7 +69,7 @@ app.post('/api/ai-domain-finder', async (req, res) => {
 
 app.post('/api/bulk-check', async (req, res) => {
   try {
-    const result = await handleBulkCheckDomain(req.body, process.env);
+    const result = await handleBulkCheckDomain(req.body);
     res.status(result.status).json(result.data);
   } catch {
     res.status(500).json({ error: 'Unable to complete bulk availability check.' });
@@ -78,7 +78,7 @@ app.post('/api/bulk-check', async (req, res) => {
 
 app.post('/api/check-domain', async (req, res) => {
   try {
-    const result = await handleCheckDomain(req.body?.query, req.body?.tlds, process.env);
+    const result = await handleCheckDomain(req.body?.query, req.body?.tlds);
     res.status(result.status).json(result.data);
   } catch {
     res.status(500).json({ error: 'Unable to complete domain availability check.' });
@@ -88,7 +88,7 @@ app.post('/api/check-domain', async (req, res) => {
 app.get('/api/whois', async (req, res) => {
   try {
     const domain = typeof req.query?.domain === 'string' ? req.query.domain : '';
-    const result = await handleWhois(domain, process.env);
+    const result = await handleWhois(domain);
     res.status(result.status).json(result.data);
   } catch {
     res.status(500).json({ error: 'Unable to fetch WHOIS record.' });
@@ -108,7 +108,7 @@ app.get('/api/live-prices', async (req, res) => {
 
 app.post('/api/ai-live-prices', async (req, res) => {
   try {
-    const result = await handleAiLivePrices(req.body, process.env);
+    const result = await handleAiLivePrices(req.body);
     res.status(result.status).json(result.data);
   } catch {
     res.status(500).json({ error: 'Unable to complete AI live registrar price verification.' });

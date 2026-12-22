@@ -9,9 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
-    "test": "echo \"No test suite configured yet\" && exit 0"
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

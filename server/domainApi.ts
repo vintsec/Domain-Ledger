@@ -54,7 +54,6 @@ export interface AiProviderLogEntry {
   httpStatus?: number | null;
   error?: string | null;
   cloudflareNotConfigured?: boolean;
-  failureStage?: 'missing_env' | 'gateway_401_403' | 'timeout' | 'fallback_used' | 'ok';
   attempts?: LlmAttemptLog[];
 }
 
@@ -803,39 +802,6 @@ function normalizeCacheStatus(rawHeader: string | null, skipCache: boolean): AiC
   if (upper === 'BYPASS') return 'BYPASS';
   if (upper === 'MISS') return 'MISS';
   return skipCache ? 'BYPASS' : 'MISS';
-}
-
-function computeFailureStage(
-  attempts: LlmAttemptLog[],
-  cloudflareConfigured: boolean,
-  geminiKey: string,
-  ok: boolean
-): 'missing_env' | 'gateway_401_403' | 'timeout' | 'fallback_used' | 'ok' {
-  const hasValidEnv = Boolean(geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') || cloudflareConfigured;
-  if (!hasValidEnv) {
-    return 'missing_env';
-  }
-
-  const has401or403 = attempts.some(
-    (a) => a.httpStatus === 401 || a.httpStatus === 403 || /401|403|unauthorized|forbidden/i.test(a.status)
-  );
-  if (has401or403) {
-    return 'gateway_401_403';
-  }
-
-  const hasTimeout = attempts.some((a) => /abort|timeout|timed out/i.test(a.status));
-  if (hasTimeout) {
-    return 'timeout';
-  }
-
-  if (ok) {
-    if (attempts.length > 1) {
-      return 'fallback_used';
-    }
-    return 'ok';
-  }
-
-  return 'missing_env';
 }
 
 function recordProviderLog(entry: AiProviderLogEntry): void {
