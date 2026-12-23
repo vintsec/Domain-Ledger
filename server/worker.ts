@@ -13,6 +13,7 @@ import {
   handleLivePrices,
   handleWhois,
 } from './domainApi.ts';
+import { handleExpiryLookup, handleBulkExpiry } from './expiryApi.ts';
 
 export interface Env extends DomainApiEnv {
   ASSETS?: { fetch: typeof fetch };
@@ -76,6 +77,18 @@ export default {
       if (pathname === '/api/whois' && request.method === 'GET') {
         const domain = url.searchParams.get('domain') || '';
         const result = await handleWhois(domain, env);
+        return jsonResponse(result.data, result.status);
+      }
+
+      if (pathname === '/api/expiry' && request.method === 'GET') {
+        const domain = url.searchParams.get('domain') || '';
+        const result = await handleExpiryLookup(domain);
+        return jsonResponse(result.data, result.status);
+      }
+
+      if (pathname === '/api/expiry/bulk' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const result = await handleBulkExpiry(body);
         return jsonResponse(result.data, result.status);
       }
 

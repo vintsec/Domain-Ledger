@@ -16,6 +16,7 @@ import {
   handleLivePrices,
   handleWhois,
 } from './server/domainApi.ts';
+import { handleExpiryLookup, handleBulkExpiry } from './server/expiryApi.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -92,6 +93,25 @@ app.get('/api/whois', async (req, res) => {
     res.status(result.status).json(result.data);
   } catch {
     res.status(500).json({ error: 'Unable to fetch WHOIS record.' });
+  }
+});
+
+app.get('/api/expiry', async (req, res) => {
+  try {
+    const domain = typeof req.query?.domain === 'string' ? req.query.domain : '';
+    const result = await handleExpiryLookup(domain);
+    res.status(result.status).json(result.data);
+  } catch {
+    res.status(500).json({ error: 'Unable to lookup domain expiry.' });
+  }
+});
+
+app.post('/api/expiry/bulk', async (req, res) => {
+  try {
+    const result = await handleBulkExpiry(req.body);
+    res.status(result.status).json(result.data);
+  } catch {
+    res.status(500).json({ error: 'Unable to complete bulk expiry check.' });
   }
 });
 

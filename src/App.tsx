@@ -16,6 +16,7 @@ import { HowItWorksPanel } from './components/HowItWorksPanel';
 import { DomainTriageAgentPanel } from './components/DomainTriageAgentPanel';
 import { AdvancedTriageAgentPanel } from './components/AdvancedTriageAgentPanel';
 import { BoardyVaultPanel } from './components/BoardyVaultPanel';
+import { ExpiryRadarPanel } from './components/ExpiryRadarPanel';
 import {
   ProductPageLayout,
   StandalonePlaceholderCard,
@@ -796,19 +797,14 @@ export default function App() {
 
           {currentPath === '/expired-domains' && (
             <ProductPageLayout
-              title="Expired Domains"
-              subtitle="Monitor pending-delete drop lists, backorder windows, and auction closing schedules."
+              title="Expiry & Drop Radar"
+              subtitle="Monitor RDAP/WHOIS expiration dates, registrar lock status, and domain lifecycle drop stages."
               categoryLabel="TLDCheap · Expiring Radar"
               watchlistCount={watchlist.length}
               onNavigateHome={() => navigateTo('/')}
               onNavigateWatchlist={() => navigateTo('/watchlist')}
             >
-              <StandalonePlaceholderCard
-                icon={<Clock className="h-5 w-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />}
-                title="Expiring Domains Radar"
-                description="Catch high-value domains as they enter redemption and pending-delete phases, filter by domain age and TLD, and set drop alerts directly in your ledger."
-                onNavigateProduct={navigateTo}
-              />
+              <ExpiryRadarPanel />
             </ProductPageLayout>
           )}
 

@@ -91,6 +91,16 @@ export const PRODUCT_NAV_ITEMS: readonly ProductNavItem[] = [
       'border-sky-200/80 bg-sky-50 text-sky-600 dark:border-sky-900/60 dark:bg-sky-950/60 dark:text-sky-400',
     icon: <Microscope className="h-4 w-4" aria-hidden="true" />,
   },
+  // 4.5. Expiry & Drop Radar
+  {
+    path: '/expired-domains',
+    column: 'right',
+    title: 'Expiry & Drop Radar',
+    subtitle: 'RDAP/WHOIS expiry, lock status & drop stages',
+    iconBgClass:
+      'border-rose-200/80 bg-rose-50 text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-400',
+    icon: <Clock className="h-4 w-4" aria-hidden="true" />,
+  },
   // 5. Domain Triage Agent
   {
     path: '/domain-triage-agent',

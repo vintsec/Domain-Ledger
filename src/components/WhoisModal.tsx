@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, FileSearch, X } from 'lucide-react';
+import { ExpiryLifecycleBadge, type ExpiryData } from './ExpiryLifecycleBadge';
 
 interface WhoisModalProps {
   domain: string | null;
@@ -23,6 +24,7 @@ export const WhoisModal: React.FC<WhoisModalProps> = ({ domain, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<WhoisRecordResponse | null>(null);
+  const [expiryData, setExpiryData] = useState<ExpiryData | null>(null);
 
   useEffect(() => {
     if (!domain) return;
@@ -30,15 +32,24 @@ export const WhoisModal: React.FC<WhoisModalProps> = ({ domain, onClose }) => {
     setLoading(true);
     setError(null);
     setData(null);
+    setExpiryData(null);
 
-    fetch(`/api/whois?domain=${encodeURIComponent(domain)}`)
-      .then(async (res) => {
+    Promise.all([
+      fetch(`/api/whois?domain=${encodeURIComponent(domain)}`).then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json?.error || 'Failed to fetch WHOIS record.');
         return json as WhoisRecordResponse;
-      })
-      .then((json) => {
-        if (!cancelled) setData(json);
+      }),
+      fetch(`/api/expiry?domain=${encodeURIComponent(domain)}`).then(async (res) => {
+        const json = await res.json();
+        return json as ExpiryData;
+      }).catch(() => null),
+    ])
+      .then(([whoisRes, expiryRes]) => {
+        if (!cancelled) {
+          setData(whoisRes);
+          if (expiryRes) setExpiryData(expiryRes);
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to fetch WHOIS.');
@@ -89,7 +100,7 @@ export const WhoisModal: React.FC<WhoisModalProps> = ({ domain, onClose }) => {
                 {domain}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Authoritative Registry WHOIS / RDAP Record
+                Authoritative Registry WHOIS / RDAP Record & Drop-Lifecycle
               </p>
             </div>
           </div>
@@ -133,6 +144,14 @@ export const WhoisModal: React.FC<WhoisModalProps> = ({ domain, onClose }) => {
 
           {data && (
             <div className="space-y-4">
+              {/* Expiry & Lifecycle Intelligence */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40">
+                <div className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Domain Expiry & Drop-Lifecycle Intelligence
+                </div>
+                <ExpiryLifecycleBadge data={expiryData || undefined} isLoading={loading} />
+              </div>
+
               <dl className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-950/40">
                 <div>
                   <dt className="text-slate-500 dark:text-slate-400">Status</dt>
